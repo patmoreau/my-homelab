@@ -1,0 +1,28 @@
+# /run/user/0 for the life of the boot, not the life of a root login.
+#
+# In an unprivileged LXC root has no full uid mapping, so Podman 4.9 treats itself as
+# rootless (containers/storage unshare.IsRootless) and keeps every container's netns
+# bind-mount under the runtime dir, /run/user/0/netns, instead of /run/netns. That
+# directory belongs to systemd-logind: it mounts a fresh tmpfs there when root logs in and
+# detaches it when the last session ends. A container started from an SSH or ansible
+# session therefore loses its netns file at logout, and one started at boot has its file
+# hidden under the next session's tmpfs. Either way `podman stats` (and the Docker API
+# stats Homepage reads) fails with "failed to Statfs .../netns-...", and teardown can leak
+# the veth that podman-orphan-check then has to reap.
+#
+# Mounting it here, as part of local-fs.target, puts the tmpfs in place before any Quadlet
+# unit starts. systemd-user-runtime-dir skips its own mount when the path is already a
+# mount point, and root lingers (see tasks/main.yaml) so logind never stops
+# user-runtime-dir@0, whose stop would detach and wipe this mount.
+[Unit]
+Description=Persistent runtime directory for root (Podman netns)
+Before=local-fs.target
+
+[Mount]
+What=tmpfs
+Where=/run/user/0
+Type=tmpfs
+Options=mode=0700,nosuid,nodev
+
+[Install]
+WantedBy=local-fs.target

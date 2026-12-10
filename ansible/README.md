@@ -438,6 +438,17 @@ published ports). It grants `network` in `/etc/apparmor.d/local/{podman,crun}` a
 with `-T` — without it the OS `podman`/`crun` AppArmor profiles deny `socket()` in the nested
 LXC namespace (pulls fail with `EACCES`; containers can't `listen()`).
 
+It also mounts `/run/user/0` for the whole boot (`run-user-0.mount`, part of
+`local-fs.target`) and makes root linger. In an unprivileged LXC root has no full uid
+mapping, so Podman 4.9 counts itself as rootless and keeps every netns file under
+`/run/user/0/netns`. That directory is normally a logind tmpfs that lives only as long as a
+root login, so any container started from an SSH or ansible session lost its netns file at
+logout. Containers started at boot had theirs hidden under the next session's tmpfs. The
+symptom was `podman stats` (and the Docker API stats endpoint) failing with
+`failed to Statfs "/run/user/0/netns/netns-…"`. It is also a likely source of the veth leaks
+the orphan check reaps. Containers started before the fix keep a missing file until they are
+restarted.
+
 ### Quadlet conventions
 - **Image tags & Renovate.** Keep the image-bearing `.container` file plain; a `customManager`
   in `renovate.json` bumps `Image=` tags in `**/templates/*.container[.j2]`. Secrets/per-host

@@ -57,6 +57,31 @@
     - podman
     - crun
 
+# Podman keeps netns files under /run/user/0 here; see files/run-user-0.mount for why
+# that directory must outlive root's login sessions.
+- name: Deploy persistent /run/user/0 mount unit
+  ansible.builtin.copy:
+    src: run-user-0.mount
+    dest: /etc/systemd/system/run-user-0.mount
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+# Enabled for the next boot only. Ansible always runs inside a root session, so logind
+# has a tmpfs mounted there already and systemd reports this unit active; lingering keeps
+# that tmpfs from being torn down until then.
+- name: Enable persistent /run/user/0 mount
+  ansible.builtin.systemd:
+    name: run-user-0.mount
+    enabled: true
+    daemon_reload: true
+
+- name: Keep root lingering so logind never tears down /run/user/0
+  ansible.builtin.command: loginctl enable-linger root
+  args:
+    creates: /var/lib/systemd/linger/root
+
 - name: Enable and start the rootful Podman API socket
   ansible.builtin.systemd:
     name: podman.socket
