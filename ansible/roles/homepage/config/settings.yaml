@@ -77,3 +77,5 @@ layout:
 useEqualHeights: true
 # Boxed header keeps the tab strip visually separate from the info widgets.
 headerStyle: boxed
+# siteMonitor results render as a green/red dot (latency on hover) instead of a ms pill.
+statusStyle: dot
