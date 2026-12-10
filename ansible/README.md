@@ -580,6 +580,7 @@ These must be populated to deploy all services:
 | `vault_transmission_pass`               | transmission                         |                                                                                                           |
 | `vault_yubiko_client_id`                | vaultwarden                          | YubiKey OTP client ID                                                                                     |
 | `vault_yubiko_secret_key`               | vaultwarden                          | YubiKey OTP secret                                                                                        |
+| `vault_homepage_mcp_token`              | homepage                             | 64-char hex (`openssl rand -hex 32`). Bearer token for Homepage's read-only MCP endpoint; it can read every widget credential in the config, so treat it as high-value |
 | `vault_immich_db_username`              | immich                               | PostgreSQL username                                                                                       |
 | `vault_immich_db_password`              | immich                               | PostgreSQL password                                                                                       |
 | `vault_immich_db_name`                  | immich                               | PostgreSQL database name                                                                                  |
@@ -1153,6 +1154,18 @@ Filestash can use. Delete it by hand once you are happy with the cutover.
 Dashboard config lives in `roles/homepage/config/` and is copied verbatim; only
 `homepage.env.j2` is templated, so every secret is referenced as
 `{{HOMEPAGE_VAR_*}}` and fed from the vault.
+
+MCP: the container serves a **read-only** MCP endpoint at
+`http://192.168.8.44:3000/api/mcp` (`HOMEPAGE_MCP_ENABLED`). Homepage auth is off, so
+clients must send `vault_homepage_mcp_token` as `Authorization: Bearer <token>`. Use the LAN
+address: `home.moreaulab.ca` sits behind oauth2-proxy, which redirects token clients.
+Writes stay disabled — config is redeployed from the repo, and write access would let the
+token rewrite `custom.js`. Register in Claude Code with:
+
+```bash
+claude mcp add --transport http homepage http://192.168.8.44:3000/api/mcp \
+  --header "Authorization: Bearer <token>"
+```
 
 Conventions:
 
