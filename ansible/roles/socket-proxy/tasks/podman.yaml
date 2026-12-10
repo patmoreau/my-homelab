@@ -1,0 +1,18 @@
+- name: Ensure Quadlet directory exists
+  ansible.builtin.file:
+    path: /etc/containers/systemd
+    state: directory
+    mode: "0755"
+
+- name: Deploy socket-proxy Quadlet unit
+  ansible.builtin.template:
+    src: socket-proxy.container.j2
+    dest: /etc/containers/systemd/socket-proxy.container
+    mode: "0644"
+  register: socket_proxy_quadlet
+
+- name: Start socket-proxy
+  ansible.builtin.systemd:
+    name: socket-proxy.service
+    state: "{{ 'restarted' if socket_proxy_quadlet.changed else 'started' }}"
+    daemon_reload: true

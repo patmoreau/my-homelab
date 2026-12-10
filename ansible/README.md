@@ -677,6 +677,7 @@ rebuild of that container would lose it.
 | `node_exporter` | all LXC | System metrics (port 9100), plus systemd unit state scoped to the `pbs-backup` units |
 | `cadvisor` | all LXC (except pbs) | Container metrics (port 9338) |
 | `promtail` | all LXC (except monitoring, pbs) | Ships container logs to Loki (Podman socket discovery) |
+| `socket-proxy` | all LXC (except tools, pbs) | Read-only Docker API on `:2375` for Homepage container status and stats |
 
 ### Data retention
 
@@ -754,6 +755,7 @@ The `blackbox_exporter` role probes the following HTTP endpoints every 15 s and 
 | Holefeeder API | `http://192.168.8.49:5001/healthz` |
 | Holefeeder web | `http://192.168.8.49:5000/healthz` |
 | PowerSync | `http://192.168.8.49:8080/probes/liveness` |
+| socket-proxy (×9) | `http://<lxc>:2375/_ping` on gateway, media, essere, monitoring, vault, immich, homeassistant, holefeeder, penpot — `service: socket-proxy-<name>` |
 | PVE | `https://192.168.8.10:8006` (self-signed, `cert_check: off`) |
 | PBS | `https://192.168.8.48:8007` (self-signed, `cert_check: off`) |
 | NAS | `https://192.168.8.109` (self-signed, `cert_check: off`) |
@@ -1165,6 +1167,17 @@ Filestash can use. Delete it by hand once you are happy with the cutover.
 Dashboard config lives in `roles/homepage/config/` and is copied verbatim; only
 `homepage.env.j2` is templated, so every secret is referenced as
 `{{HOMEPAGE_VAR_*}}` and fed from the vault.
+
+Status dots: every tile that runs in a container sets `server:` + `container:`, and
+`config/docker.yaml` points each `server` at that LXC's `socket-proxy` (`<lxc>:2375`). The
+dot is the container state, and clicking it opens CPU/memory/network stats. Those tiles carry
+no `siteMonitor`, so there is one dot per tile; only the non-container tiles (PVE, PBS,
+Router, NAS) keep a `siteMonitor`. The Proxmox LXC dot is hidden in `custom.css`.
+`socket-proxy` is `tecnativa/docker-socket-proxy` over the Podman socket, bound to the LXC's
+LAN address, GET-only with only `/containers`, `/_ping` and `/version` allowed. Exposing
+`podman system service tcp:` instead would be unauthenticated and writable. Stats depend
+on the `run-user-0.mount` fix in the `podman` role; before it, `podman stats` failed for
+every bridge-network container.
 
 MCP: the container serves a **read-only** MCP endpoint at
 `http://192.168.8.44:3000/api/mcp` (`HOMEPAGE_MCP_ENABLED`). Homepage auth is off, so

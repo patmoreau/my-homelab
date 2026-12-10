@@ -1,0 +1,32 @@
+---
+# One read-only Docker API per LXC, served by the socket-proxy role on :2375 (GET only,
+# /containers and /_ping). Podman's Docker-compatible socket sits behind it; Homepage reads
+# container state for the status dot and CPU/memory/network for the click-to-open stats.
+# Keys are the `server:` names used in services.yaml.
+lxc-gateway:
+  host: 192.168.8.40
+  port: 2375
+lxc-media:
+  host: 192.168.8.41
+  port: 2375
+lxc-essere:
+  host: 192.168.8.42
+  port: 2375
+lxc-monitoring:
+  host: 192.168.8.43
+  port: 2375
+lxc-vault:
+  host: 192.168.8.45
+  port: 2375
+lxc-immich:
+  host: 192.168.8.46
+  port: 2375
+lxc-homeassistant:
+  host: 192.168.8.47
+  port: 2375
+lxc-holefeeder:
+  host: 192.168.8.49
+  port: 2375
+lxc-penpot:
+  host: 192.168.8.50
+  port: 2375

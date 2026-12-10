@@ -58,7 +58,8 @@
     - Jellyfin:
         icon: jellyfin.png
         href: https://jellyfin.moreaulab.ca
-        siteMonitor: https://jellyfin.moreaulab.ca
+        server: lxc-media
+        container: jellyfin
         description: Movies & TV Shows
         proxmoxNode: homelab
         proxmoxVMID: 111
@@ -76,7 +77,8 @@
     - Immich:
         icon: immich.png
         href: https://photos.moreaulab.ca
-        siteMonitor: https://photos.moreaulab.ca
+        server: lxc-immich
+        container: immich_server
         description: Photo & Video Backup
         proxmoxNode: homelab
         proxmoxVMID: 116
@@ -91,7 +93,8 @@
     - Book Orbit:
         icon: sh-bookorbit.png
         href: https://books.moreaulab.ca
-        siteMonitor: https://books.moreaulab.ca
+        server: lxc-media
+        container: bookorbit-app
         description: Book Manager
         proxmoxNode: homelab
         proxmoxVMID: 111
@@ -100,7 +103,8 @@
     - Filestash:
         icon: filestash.png
         href: https://docs.moreaulab.ca
-        siteMonitor: https://docs.moreaulab.ca
+        server: lxc-media
+        container: filestash
         description: File Browser
         proxmoxNode: homelab
         proxmoxVMID: 111
@@ -110,7 +114,8 @@
     - Radarr:
         icon: radarr.png
         href: https://radarr.moreaulab.ca
-        siteMonitor: https://radarr.moreaulab.ca
+        server: lxc-media
+        container: radarr
         description: Movie Library Manager
         proxmoxNode: homelab
         proxmoxVMID: 111
@@ -123,7 +128,8 @@
     - Sonarr:
         icon: sonarr.png
         href: https://sonarr.moreaulab.ca
-        siteMonitor: https://sonarr.moreaulab.ca
+        server: lxc-media
+        container: sonarr
         description: Series Library Manager
         proxmoxNode: homelab
         proxmoxVMID: 111
@@ -136,7 +142,8 @@
     - Prowlarr:
         icon: prowlarr.png
         href: https://prowlarr.moreaulab.ca
-        siteMonitor: https://prowlarr.moreaulab.ca
+        server: lxc-media
+        container: prowlarr
         description: Indexer Manager
         proxmoxNode: homelab
         proxmoxVMID: 111
@@ -149,7 +156,8 @@
     - Transmission:
         icon: transmission.png
         href: https://transmission.moreaulab.ca
-        siteMonitor: https://transmission.moreaulab.ca
+        server: lxc-media
+        container: transmission
         description: Torrent Client
         proxmoxNode: homelab
         proxmoxVMID: 111
@@ -204,7 +212,8 @@
     - Traefik:
         icon: traefik.png
         href: https://gateway.moreaulab.ca
-        siteMonitor: https://gateway.moreaulab.ca
+        server: lxc-gateway
+        container: traefik
         description: Reverse Proxy
         proxmoxNode: homelab
         proxmoxVMID: 110
@@ -229,7 +238,8 @@
     - NAS Watcher:
         icon: qnap.png
         href: https://nas.moreaulab.ca
-        siteMonitor: https://service-watcher.moreaulab.ca/api/qnap
+        server: lxc-media
+        container: service-watcher
         description: NAS RAID Status
         proxmoxNode: homelab
         proxmoxVMID: 111
@@ -249,10 +259,10 @@
 
 
 - Observability:
-    # Grafana sits behind Auth0 SSO. Homepage calls both of these server-side, with no
-    # browser cookie, so they must not go through the authenticated router: siteMonitor
-    # uses the /api/health path exempted in traefik conf.d/grafana.yaml, and the widget
-    # talks straight to lxc-monitoring, bypassing Traefik entirely.
+    # Grafana sits behind Auth0 SSO. Homepage calls its widget server-side, with no
+    # browser cookie, so the widget talks straight to lxc-monitoring, bypassing Traefik.
+    # Tiles with `container:` get their status dot and stats from docker.yaml (socket-proxy
+    # on each LXC); only the non-container tiles keep a siteMonitor.
     # Counts failing blackbox probes (internal + public), the same series as the "Services
     # Down" panel on the Homelab Services Health dashboard the tile links to.
     - Services Health:
@@ -272,7 +282,8 @@
     - Grafana:
         icon: grafana.png
         href: https://grafana.moreaulab.ca
-        siteMonitor: https://grafana.moreaulab.ca/api/health
+        server: lxc-monitoring
+        container: grafana
         description: Metrics Dashboard
         proxmoxNode: homelab
         proxmoxVMID: 113
@@ -287,7 +298,8 @@
     - Prometheus:
         icon: prometheus.png
         href: https://prometheus.moreaulab.ca
-        siteMonitor: https://prometheus.moreaulab.ca
+        server: lxc-monitoring
+        container: prometheus
         description: Metrics Server
         proxmoxNode: homelab
         proxmoxVMID: 113
@@ -300,7 +312,8 @@
     - Umami:
         icon: umami.png
         href: https://analytics.moreaulab.ca
-        siteMonitor: https://analytics.moreaulab.ca
+        server: lxc-essere
+        container: umami
         description: essere.ca Analytics
         proxmoxNode: homelab
         proxmoxVMID: 112
@@ -312,7 +325,8 @@
     - Vaultwarden:
         icon: vaultwarden.png
         href: https://vault.moreaulab.ca
-        siteMonitor: https://vault.moreaulab.ca
+        server: lxc-vault
+        container: vaultwarden
         description: Password Manager
         proxmoxNode: homelab
         proxmoxVMID: 115
@@ -344,8 +358,8 @@
     - Penpot:
         icon: penpot.png
         href: https://penpot.moreaulab.ca
-        # Tailnet/LAN only, so monitored on the LAN address, not the public URL.
-        siteMonitor: http://192.168.8.50:9001
+        server: lxc-penpot
+        container: penpot-frontend
         description: penpot.moreaulab.ca
         proxmoxNode: homelab
         proxmoxVMID: 120
@@ -355,7 +369,8 @@
     - Home Assistant:
         icon: sh-home-assistant.png
         href: https://ha.moreaulab.ca
-        siteMonitor: https://ha.moreaulab.ca
+        server: lxc-homeassistant
+        container: homeassistant
         proxmoxNode: homelab
         proxmoxVMID: 117
         proxmoxType: lxc
@@ -378,8 +393,8 @@
     - Matter Hub:
         icon: mdi-hub
         href: https://matter.moreaulab.ca
-        # Monitored on the LAN: the public URL sits behind Auth0, which answers 302.
-        siteMonitor: http://192.168.8.47:8482
+        server: lxc-homeassistant
+        container: homeassistant-matter-hub
         description: matter.moreaulab.ca
         proxmoxNode: homelab
         proxmoxVMID: 117
@@ -389,7 +404,8 @@
     - Essere:
         icon: si-directus
         href: https://essere.ca
-        siteMonitor: https://essere.ca
+        server: lxc-essere
+        container: essere_app
         description: Public Site & CMS
         proxmoxNode: homelab
         proxmoxVMID: 112
@@ -398,7 +414,8 @@
     - Holefeeder:
         icon: mdi-wallet
         href: https://holefeeder.drifterapps.app
-        siteMonitor: https://holefeeder.drifterapps.app
+        server: lxc-holefeeder
+        container: holefeeder_api
         description: Personal Finance
         proxmoxNode: homelab
         proxmoxVMID: 119

@@ -128,6 +128,13 @@ scrape_configs:
       - targets: ['http://{{ hostvars["lxc-holefeeder"]["ansible_host"] }}:5000/healthz']
         labels:
           service: 'holefeeder-web'
+      # Read-only Docker API proxies (socket-proxy role) that Homepage's container status
+      # dots and stats read. One per LXC that hosts a tile; /_ping answers OK.
+{% for h in ['lxc-gateway', 'lxc-media', 'lxc-essere', 'lxc-monitoring', 'lxc-vault', 'lxc-immich', 'lxc-homeassistant', 'lxc-holefeeder', 'lxc-penpot'] %}
+      - targets: ['http://{{ hostvars[h]["ansible_host"] }}:2375/_ping']
+        labels:
+          service: 'socket-proxy-{{ h | replace("lxc-", "") }}'
+{% endfor %}
       - targets: ['http://{{ hostvars["lxc-holefeeder"]["ansible_host"] }}:8080/probes/liveness']
         labels:
           service: 'powersync'

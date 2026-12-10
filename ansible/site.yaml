@@ -99,6 +99,13 @@
     - holefeeder
     - proxmox-backup-client
 
+# Read-only Docker API on :2375 for Homepage's container status dots and stats. Not on
+# lxc-tools: Homepage runs there and none of its tiles are lxc-tools containers.
+- name: Deploy socket proxy
+  hosts: lxc:!lxc-pbs:!lxc-tools
+  roles:
+    - socket-proxy
+
 - name: Deploy Promtail
   hosts: lxc:!lxc-monitoring:!lxc-pbs
   roles:
