@@ -18,3 +18,12 @@
 li.service:has(.service-block iframe) .service-title {
   display: none;
 }
+
+/* One status dot per tile: the siteMonitor one.
+   Tiles with proxmoxNode/proxmoxVMID also get a Proxmox "LXC running" dot, which sat
+   next to the siteMonitor dot. siteMonitor checks the service itself, while the Proxmox dot only
+   says its LXC is up (eight Media tiles share LXC 111), so the Proxmox one is hidden.
+   Its click-to-expand CPU/memory stats go with it. */
+.service-proxmoxstatus {
+  display: none;
+}
