@@ -108,7 +108,8 @@ scrape_configs:
       - targets: ['http://{{ hostvars["lxc-media"]["ansible_host"] }}:{{ hostvars["lxc-media"].get("service_watcher_port", 3000) }}/api/qnap']
         labels:
           service: 'service-watcher'
-      - targets: ['http://{{ hostvars["lxc-homeassistant"]["ansible_host"] }}:8482']
+      # Health endpoint skips the web UI login (the root answers 401 without it).
+      - targets: ['http://{{ hostvars["lxc-homeassistant"]["ansible_host"] }}:8482/api/health/ready']
         labels:
           service: 'matter-hub'
       - targets: ['http://{{ hostvars["lxc-monitoring"]["ansible_host"] }}:9090/-/healthy']

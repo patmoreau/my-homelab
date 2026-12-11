@@ -613,6 +613,8 @@ These must be populated to deploy all services:
 | `vault_holefeeder_postgres_app_password`         | holefeeder                           | Holefeeder app DB user password (also used by the API + PowerSync)                                       |
 | `vault_holefeeder_powersync_admin_token`| holefeeder                           | PowerSync service admin token                                                                            |
 | `vault_mail_api_key`                    | essere, penpot                       | Resend API key. Used as the SMTP password (`smtp.resend.com`) by essere and penpot                       |
+| `vault_matter_hub_password`             | homeassistant                        | Matter Hub web UI login password (`HAMH_HTTP_AUTH_PASSWORD`)                                             |
+| `vault_matter_hub_username`             | homeassistant                        | Matter Hub web UI login username (`HAMH_HTTP_AUTH_USERNAME`)                                             |
 | `vault_penpot_postgres_password`        | penpot                               | Penpot PostgreSQL password (`POSTGRES_PASSWORD` and `PENPOT_DATABASE_PASSWORD`)                          |
 | `vault_penpot_secret_key`               | penpot                               | `PENPOT_SECRET_KEY`. Derives session and invitation keys. Keep it stable once users exist                |
 | `vault_nut_admin_password`              | nut_server                           | NUT `upsmon` primary password — local monitor that shuts the Proxmox host down on low battery            |
@@ -748,7 +750,7 @@ The `blackbox_exporter` role probes the following HTTP endpoints every 15 s and 
 | Filestash | `http://192.168.8.41:8334` |
 | Transmission | `http://192.168.8.41:9091/transmission/web/` (401 counts as up: basic auth) |
 | Service watcher | `http://192.168.8.41:3000/api/qnap` |
-| Matter Hub | `http://192.168.8.47:8482` |
+| Matter Hub | `http://192.168.8.47:8482/api/health/ready` |
 | Prometheus | `http://192.168.8.43:9090/-/healthy` |
 | Traefik | `http://192.168.8.40:8082/metrics` (no ping endpoint enabled) |
 | oauth2-proxy | `http://192.168.8.40:4180/ping` |
@@ -1314,8 +1316,10 @@ or Supervised, and this HA runs as a plain container, so the add-on cannot be in
 
 - Quadlet `homeassistant-matter-hub.service` in the `homeassistant` role, host networking.
 - Reuses `vault_homeassistant_api_key` (a long-lived HA token) as `HAMH_HOME_ASSISTANT_ACCESS_TOKEN`.
-  No new vault secret.
-- Pinned to `2.0.58` to match the add-on. Renovate bumps it through the `.container` template.
+- Web UI login from `vault_matter_hub_username` / `vault_matter_hub_password`. Since 2.1.0 the UI
+  answers only localhost when no login is set (LAN and Traefik get `403`), so the login is required.
+  The probe uses `/api/health/ready`, which skips the login.
+- Image pinned in the `.container` template (`2.1.0` now). Renovate bumps it through the `.container` template.
 - mDNS is pinned to `eth0` (main LAN) so the IoT VLAN interface is not advertised.
 - Web UI at `https://matter.moreaulab.ca` (Traefik `conf.d/matter.yaml`, behind Auth0 SSO), also
   `http://lxc-homeassistant:8482` on the LAN. Pairing: scan the Matter QR code from the bridge
