@@ -27,8 +27,16 @@ This skill adds the decisions and integration points that checklist does not spe
   `roles/filestash`). Example for ghcr:
   ```bash
   T=$(curl -s 'https://ghcr.io/token?scope=repository:<org>/<repo>:pull' | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
-  curl -s -H "Authorization: Bearer $T" 'https://ghcr.io/v2/<org>/<repo>/tags/list?n=2000'
+  # ghcr caps a page at 1000 tags no matter what n= says, with no hint the list is cut —
+  # page with &last=<last tag> until a page comes back short. Pocket ID has >1000 tags, and
+  # reading only page 1 picked v2.5.0 when v3.0.0 was out.
+  last=''; while :; do
+    page=$(curl -s -H "Authorization: Bearer $T" "https://ghcr.io/v2/<org>/<repo>/tags/list?n=1000${last:+&last=$last}" | python3 -c 'import sys,json;print("\n".join(json.load(sys.stdin)["tags"] or []))')
+    echo "$page"; [ "$(echo "$page" | grep -c .)" -lt 1000 ] && break; last=$(echo "$page" | tail -1)
+  done | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -5
   ```
+  Then read the release notes of the newest **major** (`gh release view <tag> -R <org>/<repo>`):
+  new majors often change the runtime user, volumes or env names.
   Docker Hub: list tags with
   `curl -s 'https://hub.docker.com/v2/repositories/<org>/<repo>/tags?page_size=30&ordering=last_updated'`;
   get a digest with a token from `https://auth.docker.io/token?service=registry.docker.io&scope=repository:<org>/<repo>:pull`
