@@ -1,0 +1,24 @@
+[Unit]
+Description=Seerr media request manager
+# Seerr talks to all three over the bridge; starting after them keeps the first sync from
+# failing on a cold boot.
+After=jellyfin.service radarr.service sonarr.service
+
+[Container]
+ContainerName=seerr
+Image=ghcr.io/seerr-team/seerr:v3.5.2
+IP=10.88.0.250
+PublishPort=5055:5055
+EnvironmentFile=/opt/docker/seerr/seerr.env
+# Radarr and Sonarr set AllowedHosts to *.moreaulab.ca and answer 400 "Invalid Hostname"
+# to a bare-IP Host header. The router refuses to resolve moreaulab.ca names to private
+# addresses (DNS rebinding protection), so map the names to the pinned bridge addresses
+# and configure Seerr with these hostnames. AddHost= via PodmanArgs for podman 4.9.
+PodmanArgs=--add-host jellyfin.moreaulab.ca:10.88.0.241 --add-host radarr.moreaulab.ca:10.88.0.246 --add-host sonarr.moreaulab.ca:10.88.0.248
+Volume=/data/seerr:/app/config
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

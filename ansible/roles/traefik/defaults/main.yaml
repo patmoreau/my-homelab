@@ -26,6 +26,7 @@ traefik_conf_files:
   - service-watcher.yaml
   - sonarr.yaml
   - router.yaml
+  - seerr.yaml
   - traefik.yaml
   - transmission.yaml
   - umami.yaml

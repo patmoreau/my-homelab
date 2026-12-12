@@ -47,6 +47,7 @@
     - vpn_egress_check
     - filestash
     - service-watcher
+    - seerr
     - proxmox-backup-client
 
 - name: Deploy Essere

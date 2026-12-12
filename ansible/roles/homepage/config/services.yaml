@@ -139,6 +139,20 @@
           url: https://sonarr.moreaulab.ca
           key: {{HOMEPAGE_VAR_SONARR_API_KEY}}
 
+    - Seerr:
+        icon: sh-seerr.png
+        href: https://media.moreaulab.ca
+        server: lxc-media
+        container: seerr
+        description: Movie & Series Requests
+        proxmoxNode: homelab
+        proxmoxVMID: 111
+        proxmoxType: lxc
+        widget:
+          type: seerr
+          url: https://media.moreaulab.ca
+          key: {{HOMEPAGE_VAR_SEERR_API_KEY}}
+
     - Prowlarr:
         icon: prowlarr.png
         href: https://prowlarr.moreaulab.ca

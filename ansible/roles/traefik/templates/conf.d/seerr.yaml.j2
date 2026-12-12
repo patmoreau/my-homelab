@@ -1,0 +1,17 @@
+http:
+  routers:
+    seerr:
+      rule: "Host(`media.moreaulab.ca`)"
+      entryPoints:
+        - websecure
+      # No oauth2-auth: Seerr signs users in with their Jellyfin accounts, and its API key
+      # (homepage widget, mobile clients) must work without the SSO redirect.
+      tls:
+        certResolver: cloudflare
+      service: seerr
+
+  services:
+    seerr:
+      loadBalancer:
+        servers:
+          - url: "http://{{ hostvars['lxc-media']['ansible_host'] }}:5055"

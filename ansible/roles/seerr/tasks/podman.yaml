@@ -1,0 +1,25 @@
+- name: Ensure Quadlet directory exists
+  ansible.builtin.file:
+    path: /etc/containers/systemd
+    state: directory
+    mode: "0755"
+
+- name: Create seerr env file
+  ansible.builtin.template:
+    src: seerr.env.j2
+    dest: "{{ docker_compose_dir }}/seerr/seerr.env"
+    mode: "0600"
+  register: seerr_env
+
+- name: Deploy seerr Quadlet unit
+  ansible.builtin.template:
+    src: seerr.container
+    dest: /etc/containers/systemd/seerr.container
+    mode: "0644"
+  register: seerr_quadlet
+
+- name: Start seerr
+  ansible.builtin.systemd:
+    name: seerr.service
+    state: "{{ 'restarted' if (seerr_quadlet.changed or seerr_env.changed) else 'started' }}"
+    daemon_reload: true

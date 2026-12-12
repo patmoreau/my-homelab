@@ -1,0 +1,22 @@
+- name: Create directory
+  ansible.builtin.file:
+    path: "{{ docker_compose_dir }}/seerr"
+    state: directory
+    mode: "0755"
+
+# /data/seerr itself must already exist — see the note in ansible/README.md: /data is a
+# bind mount of the host's /mnt/containers/lxc-media, whose owner falls outside the
+# container's nas_idmap range, so container root cannot create top-level entries there.
+# Create it once on pve-homelab:
+#   install -d -o 3000 -g 100 -m 0777 /mnt/containers/lxc-media/seerr
+# 0777 because the image runs as its own non-root `node` user, not the NAS uid.
+- name: Create data directory
+  ansible.builtin.file:
+    path: /data/seerr
+    state: directory
+    owner: "{{ nas_puid }}"
+    group: "{{ nas_pgid }}"
+    mode: "0777"
+
+- name: Deploy via Podman Quadlet
+  ansible.builtin.include_tasks: podman.yaml
