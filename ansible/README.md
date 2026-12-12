@@ -613,6 +613,8 @@ These must be populated to deploy all services:
 | `vault_holefeeder_postgres_password`    | holefeeder                           | PostgreSQL superuser password                                                                            |
 | `vault_holefeeder_postgres_app_password`         | holefeeder                           | Holefeeder app DB user password (also used by the API + PowerSync)                                       |
 | `vault_holefeeder_powersync_admin_token`| holefeeder                           | PowerSync service admin token                                                                            |
+| `vault_karakeep_meili_master_key`       | karakeep                             | 64-char hex (`openssl rand -hex 32`). `MEILI_MASTER_KEY`, shared by Karakeep and its Meilisearch |
+| `vault_karakeep_nextauth_secret`        | karakeep                             | 64-char hex (`openssl rand -hex 32`). `NEXTAUTH_SECRET`, signs sessions — changing it logs everyone out |
 | `vault_mail_api_key`                    | essere, penpot                       | Resend API key. Used as the SMTP password (`smtp.resend.com`) by essere and penpot                       |
 | `vault_matter_hub_password`             | homeassistant                        | Matter Hub web UI login password (`HAMH_HTTP_AUTH_PASSWORD`)                                             |
 | `vault_matter_hub_username`             | homeassistant                        | Matter Hub web UI login username (`HAMH_HTTP_AUTH_USERNAME`)                                             |
@@ -748,6 +750,7 @@ The `blackbox_exporter` role probes the following HTTP endpoints every 15 s and 
 | Home Assistant | `http://192.168.8.47:8123` |
 | Homepage | `http://192.168.8.44:3000` |
 | Mealie | `http://192.168.8.44:9000/api/app/about` |
+| Karakeep | `http://192.168.8.51:3000/api/health` |
 | Umami | `http://192.168.8.42:3001` |
 | Grafana | `https://grafana.moreaulab.ca` |
 | Filestash | `http://192.168.8.41:8334` |
@@ -760,7 +763,7 @@ The `blackbox_exporter` role probes the following HTTP endpoints every 15 s and 
 | Holefeeder API | `http://192.168.8.49:5001/healthz` |
 | Holefeeder web | `http://192.168.8.49:5000/healthz` |
 | PowerSync | `http://192.168.8.49:8080/probes/liveness` |
-| socket-proxy (×10) | `http://<lxc>:2375/_ping` on gateway, media, essere, monitoring, tools, vault, immich, homeassistant, holefeeder, penpot — `service: socket-proxy-<name>` |
+| socket-proxy (×11) | `http://<lxc>:2375/_ping` on gateway, media, essere, monitoring, tools, vault, immich, homeassistant, holefeeder, penpot, karakeep — `service: socket-proxy-<name>` |
 | PVE | `https://192.168.8.10:8006` (self-signed, `cert_check: off`) |
 | PBS | `https://192.168.8.48:8007` (self-signed, `cert_check: off`) |
 | NAS | `https://192.168.8.109` (self-signed, `cert_check: off`) |
@@ -1012,6 +1015,28 @@ The panel service sets `passHostHeader: false`. Since the 2026-09-30 GL.iNet fir
 update, the panel's nginx answers `403 Forbidden` to any Host header it does not
 recognise (`router.moreaulab.ca` included), so Traefik sends the router's IP instead.
 LuCI on `:8443` does not check the Host and keeps the default.
+
+## Karakeep (lxc-karakeep)
+
+Karakeep (bookmarks / read-later, formerly Hoarder) has its own LXC — three containers were
+too much for lxc-tools' 1 GB. Served at `https://bookmarks.moreaulab.ca`, LAN/split DNS only.
+
+| Unit | Image | Bridge IP | Published |
+|---|---|---|---|
+| `karakeep` | `ghcr.io/karakeep-app/karakeep` | `10.88.0.241` | `:3000` |
+| `karakeep-chrome` | `zenika/alpine-chrome:124` (digest-pinned) | `10.88.0.242` | no — DevTools is unauthenticated |
+| `karakeep-meilisearch` | `getmeili/meilisearch` | `10.88.0.243` | no |
+
+- **Auth.** No `oauth2-auth` on the router: Karakeep has its own login, and the browser
+  extension and mobile apps use API keys that cannot follow the SSO redirect. The first
+  account created becomes admin; then set `karakeep_disable_signups: true` in
+  `host_vars/lxc-karakeep.yaml` and redeploy.
+- **Data + backup.** `/data` is the `karakeep-data` volume (20G). `/data/karakeep` (SQLite,
+  page archives, screenshots) is backed up by `proxmox-backup-client`; `/data/meilisearch` is
+  excluded (`pbs_backup_excludes`) because Karakeep can rebuild it (Admin → Background jobs →
+  Reindex). `MEILI_EXPERIMENTAL_DUMPLESS_UPGRADE` lets minor bumps reuse the index.
+- **AI tagging** is off (no `OPENAI_API_KEY` / `OLLAMA_BASE_URL`).
+- **Homepage** tile has no widget yet; it needs an API key created in Karakeep's settings.
 
 ## Penpot (lxc-penpot)
 

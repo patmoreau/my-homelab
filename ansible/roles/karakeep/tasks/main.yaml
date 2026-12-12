@@ -1,0 +1,19 @@
+- name: Create directory
+  ansible.builtin.file:
+    path: "{{ docker_compose_dir }}/karakeep"
+    state: directory
+    mode: "0755"
+
+# /data is the karakeep-data volume. lxc-karakeep has no nas_idmap, so container root owns
+# the volume root and can create these itself (unlike lxc-media).
+- name: Create data directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /data/karakeep
+    - /data/meilisearch
+
+- name: Deploy via Podman Quadlet
+  ansible.builtin.include_tasks: podman.yaml

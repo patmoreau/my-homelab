@@ -1,0 +1,17 @@
+http:
+  routers:
+    karakeep:
+      rule: "Host(`bookmarks.moreaulab.ca`)"
+      entryPoints:
+        - websecure
+      # No oauth2-auth: Karakeep has its own login, and the browser extension and mobile
+      # apps authenticate with API keys that cannot follow the SSO redirect.
+      tls:
+        certResolver: cloudflare
+      service: karakeep
+
+  services:
+    karakeep:
+      loadBalancer:
+        servers:
+          - url: "http://{{ hostvars['lxc-karakeep']['ansible_host'] }}:3000"

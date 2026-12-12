@@ -1,0 +1,18 @@
+[Unit]
+Description=Karakeep headless Chrome (crawler)
+
+[Container]
+ContainerName=karakeep-chrome
+# Upstream rebuilds the numeric tag in place, so it is pinned the filestash way: tag plus a
+# digest Renovate bumps.
+Image=docker.io/zenika/alpine-chrome:124@sha256:eb3378c1ed0079f94db054a5fe1aaa790a254ec0d6bbc67eda052420d86a179d
+# Bridge-only, no PublishPort: the DevTools port is unauthenticated remote control of the
+# browser, so it must never be reachable from the LAN. Only karakeep talks to it.
+IP=10.88.0.242
+Exec=--no-sandbox --disable-gpu --disable-dev-shm-usage --remote-debugging-address=0.0.0.0 --remote-debugging-port=9222 --hide-scrollbars
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

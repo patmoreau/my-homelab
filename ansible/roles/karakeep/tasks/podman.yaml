@@ -1,0 +1,34 @@
+- name: Ensure Quadlet directory exists
+  ansible.builtin.file:
+    path: /etc/containers/systemd
+    state: directory
+    mode: "0755"
+
+- name: Create karakeep env file
+  ansible.builtin.template:
+    src: karakeep.env.j2
+    dest: "{{ docker_compose_dir }}/karakeep/karakeep.env"
+    mode: "0600"
+  register: karakeep_env
+
+- name: Deploy karakeep Quadlet units
+  ansible.builtin.template:
+    src: "{{ item }}.container"
+    dest: "/etc/containers/systemd/{{ item }}.container"
+    mode: "0644"
+  loop:
+    - karakeep-chrome
+    - karakeep-meilisearch
+    - karakeep
+  register: karakeep_quadlet
+
+# Dependencies first so the web app finds both on start. Every unit reads the shared env
+# file (Meilisearch needs MEILI_MASTER_KEY), so an env change restarts all three.
+- name: Start karakeep units
+  ansible.builtin.systemd:
+    name: "{{ item.item }}.service"
+    state: "{{ 'restarted' if (item.changed or karakeep_env.changed) else 'started' }}"
+    daemon_reload: true
+  loop: "{{ karakeep_quadlet.results }}"
+  loop_control:
+    label: "{{ item.item }}"

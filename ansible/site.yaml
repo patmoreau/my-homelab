@@ -8,14 +8,27 @@
     - proxmox-backup-server
 
 - name: Provision all LXC
-  hosts: lxc:!lxc-pbs:!lxc-tools:!lxc-monitoring:!lxc-vault:!lxc-media:!lxc-immich:!lxc-homeassistant:!lxc-gateway:!lxc-essere:!lxc-holefeeder:!lxc-penpot
+  hosts:
+    - 'lxc'
+    - '!lxc-pbs'
+    - '!lxc-tools'
+    - '!lxc-monitoring'
+    - '!lxc-vault'
+    - '!lxc-media'
+    - '!lxc-immich'
+    - '!lxc-homeassistant'
+    - '!lxc-gateway'
+    - '!lxc-essere'
+    - '!lxc-holefeeder'
+    - '!lxc-penpot'
+    - '!lxc-karakeep'
   roles:
     - journald
     - node_exporter
     - cadvisor
 
 - name: Provision Podman LXC
-  hosts: lxc-tools:lxc-monitoring:lxc-vault:lxc-media:lxc-immich:lxc-homeassistant:lxc-gateway:lxc-essere:lxc-holefeeder:lxc-penpot
+  hosts: lxc-tools:lxc-monitoring:lxc-vault:lxc-media:lxc-immich:lxc-homeassistant:lxc-gateway:lxc-essere:lxc-holefeeder:lxc-penpot:lxc-karakeep
   roles:
     - journald
     - podman
@@ -93,6 +106,12 @@
   hosts: lxc-penpot
   roles:
     - penpot
+    - proxmox-backup-client
+
+- name: Deploy Karakeep
+  hosts: lxc-karakeep
+  roles:
+    - karakeep
     - proxmox-backup-client
 
 - name: Deploy Holefeeder

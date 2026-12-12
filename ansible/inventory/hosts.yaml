@@ -45,3 +45,5 @@ all:
           ansible_host: 192.168.8.49
         lxc-penpot:
           ansible_host: 192.168.8.50
+        lxc-karakeep:
+          ansible_host: 192.168.8.51

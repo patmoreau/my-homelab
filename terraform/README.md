@@ -103,6 +103,7 @@ Both modules need a `terraform.tfvars`. Key values to set:
 | lxc-pbs           | 118   | 192.168.8.48 | Proxmox Backup Server + NAS mount (/mnt/nas-backups) |
 | lxc-holefeeder    | 119   | 192.168.8.49 | Holefeeder (API, Angular, Postgres, PowerSync)       |
 | lxc-penpot        | 120   | 192.168.8.50 | Penpot design tool (LAN/Tailscale only)              |
+| lxc-karakeep      | 121   | 192.168.8.51 | Karakeep bookmarks (web, headless Chrome, Meilisearch) |
 
 ### Rootfs sizing
 
@@ -161,6 +162,7 @@ put only reproducible data there. The exception is `lxc-penpot`: its mount passe
 | immich-data       | 25G  | Immich database and cache                 |
 | homeassistant-data| 10G  | Home Assistant config                     |
 | holefeeder-data   | 20G  | Holefeeder database                       |
+| karakeep-data     | 20G  | Karakeep bookmarks, archives, search index |
 
 Raising a `size` and re-applying grows the volume in place (`lvextend` +
 online `resize2fs`). Lowering it is ignored — shrinking ext4 needs an unmount and

@@ -33,3 +33,6 @@ lxc-holefeeder:
 lxc-penpot:
   host: 192.168.8.50
   port: 2375
+lxc-karakeep:
+  host: 192.168.8.51
+  port: 2375

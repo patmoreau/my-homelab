@@ -81,6 +81,7 @@ variable "lxc_vm_ids" {
     pbs           = 118
     holefeeder    = 119
     penpot        = 120
+    karakeep      = 121
   }
 }
 
@@ -99,6 +100,7 @@ variable "lxc_ips" {
     pbs           = 48
     holefeeder    = 49
     penpot        = 50
+    karakeep      = 51
   }
 }
 
@@ -117,5 +119,6 @@ variable "lxc_ips_eth1" {
     pbs           = 18
     holefeeder    = 19
     penpot        = 20
+    karakeep      = 21
   }
 }

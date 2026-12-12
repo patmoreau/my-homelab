@@ -435,6 +435,17 @@
         proxmoxVMID: 119
         proxmoxType: lxc
 
+    - Karakeep:
+        icon: karakeep.png
+        href: https://bookmarks.moreaulab.ca
+        server: lxc-karakeep
+        container: karakeep
+        description: Bookmarks & Read-later
+        proxmoxNode: homelab
+        proxmoxVMID: 121
+        proxmoxType: lxc
+        # Widget pending: needs an API key created in Karakeep after the first sign-up.
+
     - Mealie:
         icon: mealie.png
         href: https://recipes.moreaulab.ca

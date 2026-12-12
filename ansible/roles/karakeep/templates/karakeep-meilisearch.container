@@ -1,0 +1,20 @@
+[Unit]
+Description=Karakeep Meilisearch (full-text index)
+
+[Container]
+ContainerName=karakeep-meilisearch
+Image=docker.io/getmeili/meilisearch:v1.60.1
+# Bridge-only, no PublishPort: only karakeep queries it.
+IP=10.88.0.243
+EnvironmentFile=/opt/docker/karakeep/karakeep.env
+Environment=MEILI_NO_ANALYTICS=true
+# Lets a minor-version bump open the existing index instead of refusing to start. The
+# index is rebuildable from Karakeep anyway (Admin -> Reindex), and not backed up.
+Environment=MEILI_EXPERIMENTAL_DUMPLESS_UPGRADE=true
+Volume=/data/meilisearch:/meili_data
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
