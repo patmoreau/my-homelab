@@ -6,7 +6,7 @@ module "gateway" {
   vm_id       = var.lxc_vm_ids["gateway"]
 
   cpu_cores        = 2
-  memory_dedicated = 512
+  memory_dedicated = 1024
   memory_swap      = 256
   disk_size        = 8
 

@@ -1,0 +1,29 @@
+---
+- name: Create directory
+  ansible.builtin.file:
+    path: '{{ docker_compose_dir }}/pocket-id'
+    state: directory
+    mode: '0755'
+
+# SQLite DB (data/pocket-id.db), signing keys and uploaded logos. This is the only copy of every registered
+# passkey and OIDC client, so the PBS client on lxc-gateway backs up exactly this dir
+# (host_vars/lxc-gateway.yaml pbs_backup_path).
+#
+# v3 images are distroless and run as uid 65532 without fixing ownership themselves (v2's
+# entrypoint chowned to PUID 1000), so the role owns both dirs. recurse also repairs files
+# a v2 install left as 1000:1000.
+- name: Create data and cache directories
+  ansible.builtin.file:
+    path: '{{ docker_compose_dir }}/pocket-id/{{ item }}'
+    state: directory
+    owner: '{{ pocket_id_uid }}'
+    group: '{{ pocket_id_uid }}'
+    # X, not x: exec bit on directories only, files stay 0600.
+    mode: 'u=rwX,go='
+    recurse: true
+  loop:
+    - data
+    - cache
+
+- name: Deploy via Podman Quadlet
+  ansible.builtin.include_tasks: podman.yaml

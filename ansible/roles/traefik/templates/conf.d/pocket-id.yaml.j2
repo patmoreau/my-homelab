@@ -1,0 +1,18 @@
+http:
+  routers:
+    pocket-id:
+      rule: "Host(`{{ pocket_id_domain }}`)"
+      entryPoints:
+        - websecure
+      # No oauth2-auth: Pocket ID is the identity provider oauth2-proxy will sign in
+      # against, so gating it behind itself would loop. It has its own passkey login, and
+      # OIDC clients call its token/userinfo endpoints without a browser session.
+      tls:
+        certResolver: cloudflare
+      service: pocket-id
+
+  services:
+    pocket-id:
+      loadBalancer:
+        servers:
+          - url: "http://{{ ansible_host }}:{{ pocket_id_port }}"

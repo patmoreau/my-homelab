@@ -236,6 +236,16 @@
           type: traefik
           url: https://gateway.moreaulab.ca
 
+    - Pocket ID:
+        icon: pocket-id.png
+        href: https://id.moreaulab.ca
+        server: lxc-gateway
+        container: pocket-id
+        description: Passkey SSO
+        proxmoxNode: homelab
+        proxmoxVMID: 110
+        proxmoxType: lxc
+
     - NAS:
         icon: qnap.png
         href: https://nas.moreaulab.ca

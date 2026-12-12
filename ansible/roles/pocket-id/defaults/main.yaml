@@ -1,0 +1,8 @@
+---
+# pocket_id_domain / pocket_id_port live in group_vars/all/main.yaml — traefik needs them
+# too. OIDC clients discover the issuer from <app url>/.well-known/openid-configuration, so
+# this must be the hostname browsers and phones actually reach (Traefik + Cloudflare tunnel).
+pocket_id_app_url: 'https://{{ pocket_id_domain }}'
+
+# User the v3 image runs as (distroless nonroot). Owns the data and cache dirs.
+pocket_id_uid: 65532

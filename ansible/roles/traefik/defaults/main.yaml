@@ -20,6 +20,7 @@ traefik_conf_files:
   - nas.yaml
   - pbs.yaml
   - penpot.yaml
+  - pocket-id.yaml
   - pve.yaml
   - prometheus.yaml
   - prowlarr.yaml

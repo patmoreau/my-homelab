@@ -620,6 +620,7 @@ These must be populated to deploy all services:
 | `vault_matter_hub_username`             | homeassistant                        | Matter Hub web UI login username (`HAMH_HTTP_AUTH_USERNAME`)                                             |
 | `vault_penpot_postgres_password`        | penpot                               | Penpot PostgreSQL password (`POSTGRES_PASSWORD` and `PENPOT_DATABASE_PASSWORD`)                          |
 | `vault_penpot_secret_key`               | penpot                               | `PENPOT_SECRET_KEY`. Derives session and invitation keys. Keep it stable once users exist                |
+| `vault_pocket_id_encryption_key`        | pocket-id                            | `ENCRYPTION_KEY` (`openssl rand -hex 32`). Encrypts Pocket ID's signing keys at rest in its data dir. Keep it stable: a new key cannot read the old keys, which invalidates every OIDC client. Not in the PBS archive, so the vault is its only copy |
 | `vault_nut_admin_password`              | nut_server                           | NUT `upsmon` primary password — local monitor that shuts the Proxmox host down on low battery            |
 | `vault_nut_monitor_password`            | nut_server                           | NUT `homeassistant` read-only password — used by the Home Assistant NUT integration                      |
 | `vault_oauth2_proxy_client_id`          | oauth2-proxy                         | Client ID of the Auth0 *Regular Web Application* fronting the homelab                                     |
@@ -741,6 +742,7 @@ The `blackbox_exporter` role probes the following HTTP endpoints every 15 s and 
 | Service | Internal endpoint |
 |---------|------------------|
 | Vaultwarden | `http://192.168.8.45:8080/alive` |
+| Pocket ID | `http://192.168.8.40:1411/healthz` |
 | Essere app | `http://192.168.8.42:3000` |
 | Essere Directus | `http://192.168.8.42:8055/server/health` |
 | Book Orbit | `http://192.168.8.41:3001/api/v1/health` |
@@ -1015,6 +1017,37 @@ The panel service sets `passHostHeader: false`. Since the 2026-09-30 GL.iNet fir
 update, the panel's nginx answers `403 Forbidden` to any Host header it does not
 recognise (`router.moreaulab.ca` included), so Traefik sends the router's IP instead.
 LuCI on `:8443` does not check the Host and keeps the default.
+
+## Pocket ID (lxc-gateway)
+
+`pocket-id` runs `ghcr.io/pocket-id/pocket-id` as a single Quadlet unit on host networking
+(`:1411`, same reason as oauth2-proxy), served at `https://id.moreaulab.ca`. It is a
+passkey-only OIDC provider: the goal is to replace Auth0 behind oauth2-proxy and then sign
+in to every app that speaks OIDC with a passkey, so no homelab login needs a password.
+
+- **No `oauth2-auth`** on its router: it is the identity provider, so gating it behind
+  oauth2-proxy would loop, and OIDC clients call its token and userinfo endpoints without a
+  browser session.
+- **Public hostname:** phones off the LAN must reach it to sign in, so `id.moreaulab.ca`
+  needs a tunnel ingress hostname in the Cloudflare dashboard (service `http://traefik`,
+  like `auth.moreaulab.ca`). No `blackbox_public` probe: moreaulab.ca resolves to Traefik
+  inside the house, so it would never cross the tunnel (see the probe section).
+- **Data + backup:** SQLite DB, signing keys and uploads under `/opt/docker/pocket-id/data`
+  on the rootfs (lxc-gateway has no `/data`). It is the only copy of every passkey and OIDC
+  client, so `host_vars/lxc-gateway.yaml` points `proxmox-backup-client` at it (archive
+  `pocket-id.pxar`). The signing keys in it are encrypted with `vault_pocket_id_encryption_key`.
+- **v3 image:** distroless, runs as uid `65532` and does not fix ownership itself, so the role
+  owns `data/` and `cache/` (`pocket_id_uid`). `cache/` (GeoLite DB, default avatars) is
+  rebuildable and not backed up. Pin an exact `vX.Y.Z`: `latest` follows the next major, and a
+  major upgrade migrates the DB one way (it downloads an upgrade tool from GitHub on first
+  start). Before a major bump, run `pbs-backup.service` and keep a copy of `data/`; rollback is
+  restore-only. The v2.5.0 install was upgraded this way on 2026-12-12.
+- **Sizing:** lxc-gateway was raised from 512 MB to 1 GB for it (`terraform/lxc-gateway.tf`).
+
+First run: open `https://id.moreaulab.ca/setup` and register the admin passkey straight
+away; until then anyone who reaches the page can claim the admin account. Register a second
+passkey (another device or a hardware key) as a backup. Losing every passkey means
+recovering with a one-time sign-in link (valid 1 h): `podman exec pocket-id /app/pocket-id one-time-access-token <username-or-email>`. The image has no shell, so call `/app/pocket-id` directly.
 
 ## Karakeep (lxc-karakeep)
 

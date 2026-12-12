@@ -41,8 +41,11 @@
     # oauth2-proxy before traefik: traefik's routers reference it as forwardAuth, and a
     # router whose auth backend is not listening fails closed on every request.
     - oauth2-proxy
+    # pocket-id before traefik for the same reason: its router must find it listening.
+    - pocket-id
     - traefik
     - cloudflare
+    - proxmox-backup-client
 
 - name: Deploy Media
   hosts: lxc-media

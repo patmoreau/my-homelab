@@ -1,0 +1,26 @@
+---
+- name: Ensure Quadlet directory exists
+  ansible.builtin.file:
+    path: /etc/containers/systemd
+    state: directory
+    mode: '0755'
+
+- name: Create pocket-id env file
+  ansible.builtin.template:
+    src: pocket-id.env.j2
+    dest: '{{ docker_compose_dir }}/pocket-id/pocket-id.env'
+    mode: '0600'
+  register: pocket_id_env
+
+- name: Deploy pocket-id Quadlet unit
+  ansible.builtin.template:
+    src: pocket-id.container
+    dest: /etc/containers/systemd/pocket-id.container
+    mode: '0644'
+  register: pocket_id_quadlet
+
+- name: Start pocket-id
+  ansible.builtin.systemd:
+    name: pocket-id.service
+    state: "{{ 'restarted' if (pocket_id_quadlet.changed or pocket_id_env.changed) else 'started' }}"
+    daemon_reload: true

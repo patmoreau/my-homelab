@@ -51,6 +51,9 @@ scrape_configs:
       - targets: ['http://{{ hostvars["lxc-vault"]["ansible_host"] }}:8080/alive']
         labels:
           service: 'vaultwarden'
+      - targets: ['http://{{ hostvars["lxc-gateway"]["ansible_host"] }}:{{ pocket_id_port }}/healthz']
+        labels:
+          service: 'pocket-id'
       - targets: ['http://{{ hostvars["lxc-essere"]["ansible_host"] }}:3000']
         labels:
           service: 'essere-app'

@@ -1,0 +1,22 @@
+[Unit]
+Description=Pocket ID (passkey-only OIDC provider for *.moreaulab.ca)
+Before=traefik.service
+
+[Container]
+ContainerName=pocket-id
+Image=ghcr.io/pocket-id/pocket-id:v3.0.0
+NoNewPrivileges=true
+# Host networking like oauth2-proxy: only Traefik on this host reaches it, so skip the
+# bridge and its DNAT/netns leak modes. Listens on :1411.
+Network=host
+EnvironmentFile=/opt/docker/pocket-id/pocket-id.env
+Volume=/opt/docker/pocket-id/data:/app/data
+# GeoLite DB and default avatars; rebuildable, so outside the backed-up data dir. Must allow
+# exec: on a major upgrade v3 downloads its DB upgrade tool here and runs it.
+Volume=/opt/docker/pocket-id/cache:/app/cache
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

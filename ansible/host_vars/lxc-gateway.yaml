@@ -3,3 +3,8 @@
 # host bind, so Let's Encrypt certs are preserved across the migration.
 
 cloudflare_tunnel_token: "{{ vault_cloudflare_tunnel_token }}"
+
+# lxc-gateway has no /data volume, so the PBS client backs up Pocket ID's data dir on the
+# rootfs. It holds every registered passkey and OIDC client; no vzdump job covers LXC rootfs.
+pbs_backup_path: /opt/docker/pocket-id/data
+pbs_backup_archive_name: pocket-id
