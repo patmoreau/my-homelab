@@ -15,6 +15,9 @@ lxc-essere:
 lxc-monitoring:
   host: 192.168.8.43
   port: 2375
+lxc-tools:
+  host: 192.168.8.44
+  port: 2375
 lxc-vault:
   host: 192.168.8.45
   port: 2375

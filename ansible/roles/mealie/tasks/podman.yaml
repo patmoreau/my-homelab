@@ -1,0 +1,25 @@
+- name: Ensure Quadlet directory exists
+  ansible.builtin.file:
+    path: /etc/containers/systemd
+    state: directory
+    mode: "0755"
+
+- name: Create mealie env file
+  ansible.builtin.template:
+    src: mealie.env.j2
+    dest: "{{ docker_compose_dir }}/mealie/mealie.env"
+    mode: "0600"
+  register: mealie_env
+
+- name: Deploy mealie Quadlet unit
+  ansible.builtin.template:
+    src: mealie.container
+    dest: /etc/containers/systemd/mealie.container
+    mode: "0644"
+  register: mealie_quadlet
+
+- name: Start mealie
+  ansible.builtin.systemd:
+    name: mealie.service
+    state: "{{ 'restarted' if (mealie_quadlet.changed or mealie_env.changed) else 'started' }}"
+    daemon_reload: true

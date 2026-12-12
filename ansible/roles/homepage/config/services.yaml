@@ -421,6 +421,16 @@
         proxmoxVMID: 119
         proxmoxType: lxc
 
+    - Mealie:
+        icon: mealie.png
+        href: https://recipes.moreaulab.ca
+        server: lxc-tools
+        container: mealie
+        description: Recipes & Meal Planning
+        proxmoxNode: homelab
+        proxmoxVMID: 114
+        proxmoxType: lxc
+
 # Homepage has no GitHub widget, so these are `customapi` tiles over the GitHub search
 # API, proxied server-side (the token never reaches the browser). Search is capped at 30
 # requests/minute per token and the widget default is a 10s poll, hence the explicit

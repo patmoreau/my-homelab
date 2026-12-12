@@ -15,6 +15,7 @@ traefik_conf_files:
   - immich.yaml
   - jellyfin.yaml
   - matter.yaml
+  - mealie.yaml
   - nas.yaml
   - pbs.yaml
   - penpot.yaml

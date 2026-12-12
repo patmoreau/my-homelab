@@ -19,7 +19,7 @@ layout:
     tab: Daily
   Apps:
     style: row
-    columns: 2
+    columns: 4
     tab: Daily
   Smart Home:
     style: row

@@ -73,6 +73,8 @@
   hosts: lxc-tools
   roles:
     - homepage
+    - mealie
+    - proxmox-backup-client
 
 - name: Deploy Vault
   hosts: lxc-vault
@@ -99,10 +101,9 @@
     - holefeeder
     - proxmox-backup-client
 
-# Read-only Docker API on :2375 for Homepage's container status dots and stats. Not on
-# lxc-tools: Homepage runs there and none of its tiles are lxc-tools containers.
+# Read-only Docker API on :2375 for Homepage's container status dots and stats.
 - name: Deploy socket proxy
-  hosts: lxc:!lxc-pbs:!lxc-tools
+  hosts: lxc:!lxc-pbs
   roles:
     - socket-proxy
 

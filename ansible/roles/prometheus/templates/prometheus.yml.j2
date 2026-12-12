@@ -87,6 +87,10 @@ scrape_configs:
       - targets: ['http://{{ hostvars["lxc-tools"]["ansible_host"] }}:3000']
         labels:
           service: 'homepage'
+      # /api/app/about is the image's own healthcheck target; / is the SPA shell.
+      - targets: ['http://{{ hostvars["lxc-tools"]["ansible_host"] }}:9000/api/app/about']
+        labels:
+          service: 'mealie'
       - targets: ['http://{{ hostvars["lxc-essere"]["ansible_host"] }}:{{ hostvars["lxc-essere"].get("umami_port", 3001) }}']
         labels:
           service: 'umami'
@@ -131,7 +135,7 @@ scrape_configs:
           service: 'holefeeder-web'
       # Read-only Docker API proxies (socket-proxy role) that Homepage's container status
       # dots and stats read. One per LXC that hosts a tile; /_ping answers OK.
-{% for h in ['lxc-gateway', 'lxc-media', 'lxc-essere', 'lxc-monitoring', 'lxc-vault', 'lxc-immich', 'lxc-homeassistant', 'lxc-holefeeder', 'lxc-penpot'] %}
+{% for h in ['lxc-gateway', 'lxc-media', 'lxc-essere', 'lxc-monitoring', 'lxc-tools', 'lxc-vault', 'lxc-immich', 'lxc-homeassistant', 'lxc-holefeeder', 'lxc-penpot'] %}
       - targets: ['http://{{ hostvars[h]["ansible_host"] }}:2375/_ping']
         labels:
           service: 'socket-proxy-{{ h | replace("lxc-", "") }}'

@@ -1,0 +1,17 @@
+[Unit]
+Description=Mealie recipe manager
+
+[Container]
+ContainerName=mealie
+Image=ghcr.io/mealie-recipes/mealie:v3.32.0
+# Host networking, like homepage on this LXC: no DNAT hop or veth for a podman 4.9
+# recreate to leak. Mealie binds :9000 directly on lxc-tools.
+Network=host
+Volume=/opt/docker/mealie/data:/app/data
+EnvironmentFile=/opt/docker/mealie/mealie.env
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

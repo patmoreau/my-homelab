@@ -4,3 +4,8 @@
 # Note: the podman role installs an /etc/apparmor.d/local/podman override granting
 # `network` — without it the OS podman AppArmor profile denies socket() in this nested
 # LXC and every image pull fails with EACCES. See project_podman_lxc_socket_blocker.
+
+# lxc-tools has no /data volume, so the PBS client backs up Mealie's data dir on the rootfs
+# instead. No vzdump job covers LXC rootfs, so without this Mealie would have no backup.
+pbs_backup_path: /opt/docker/mealie/data
+pbs_backup_archive_name: mealie

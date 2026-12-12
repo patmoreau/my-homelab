@@ -679,7 +679,7 @@ rebuild of that container would lose it.
 | `node_exporter` | all LXC | System metrics (port 9100), plus systemd unit state scoped to the `pbs-backup` units |
 | `cadvisor` | all LXC (except pbs) | Container metrics (port 9338) |
 | `promtail` | all LXC (except monitoring, pbs) | Ships container logs to Loki (Podman socket discovery) |
-| `socket-proxy` | all LXC (except tools, pbs) | Read-only Docker API on `:2375` for Homepage container status and stats |
+| `socket-proxy` | all LXC (except pbs) | Read-only Docker API on `:2375` for Homepage container status and stats |
 
 ### Data retention
 
@@ -745,6 +745,7 @@ The `blackbox_exporter` role probes the following HTTP endpoints every 15 s and 
 | Immich | `http://192.168.8.46:2283/api/server/ping` |
 | Home Assistant | `http://192.168.8.47:8123` |
 | Homepage | `http://192.168.8.44:3000` |
+| Mealie | `http://192.168.8.44:9000/api/app/about` |
 | Umami | `http://192.168.8.42:3001` |
 | Grafana | `https://grafana.moreaulab.ca` |
 | Filestash | `http://192.168.8.41:8334` |
@@ -757,7 +758,7 @@ The `blackbox_exporter` role probes the following HTTP endpoints every 15 s and 
 | Holefeeder API | `http://192.168.8.49:5001/healthz` |
 | Holefeeder web | `http://192.168.8.49:5000/healthz` |
 | PowerSync | `http://192.168.8.49:8080/probes/liveness` |
-| socket-proxy (×9) | `http://<lxc>:2375/_ping` on gateway, media, essere, monitoring, vault, immich, homeassistant, holefeeder, penpot — `service: socket-proxy-<name>` |
+| socket-proxy (×10) | `http://<lxc>:2375/_ping` on gateway, media, essere, monitoring, tools, vault, immich, homeassistant, holefeeder, penpot — `service: socket-proxy-<name>` |
 | PVE | `https://192.168.8.10:8006` (self-signed, `cert_check: off`) |
 | PBS | `https://192.168.8.48:8007` (self-signed, `cert_check: off`) |
 | NAS | `https://192.168.8.109` (self-signed, `cert_check: off`) |
@@ -1163,6 +1164,24 @@ Quadlet unit and `/opt/docker/filebrowser`, and reloads systemd. It is guarded o
 file, so it no-ops after the first run. `/data/filebrowser/` is deliberately left on disk —
 it holds only Filebrowser's own 44K user database and two empty directories, nothing
 Filestash can use. Delete it by hand once you are happy with the cutover.
+
+## Mealie (lxc-tools)
+
+`mealie` runs `ghcr.io/mealie-recipes/mealie` as a single Quadlet unit on host networking
+(`:9000`, same reason as homepage), served at `https://recipes.moreaulab.ca`. The Traefik
+router has **no** `oauth2-auth`: Mealie has its own login, and its API tokens, mobile apps
+and public share links must work without the SSO redirect. Sign-up is off
+(`ALLOW_SIGNUP=false`); add users from the admin UI.
+
+Data is SQLite plus recipe images under `/opt/docker/mealie/data` on the LXC rootfs —
+lxc-tools has no `/data` volume. No vzdump job covers LXC rootfs, so `host_vars/lxc-tools.yaml`
+points `proxmox-backup-client` at that directory (`pbs_backup_path`, archive `mealie.pxar`).
+Mealie also writes its own nightly zip backups under `data/backups/`, which ride along in
+the same archive and are the consistent restore point for the SQLite DB. One worker (`MAX_WORKERS`/`WEB_CONCURRENCY=1`) keeps
+it inside lxc-tools' 1 GB alongside homepage.
+
+First boot creates the default admin `changeme@example.com` / `MyPassword`; change both
+immediately. The blackbox probe targets `/api/app/about`, the image's own healthcheck path.
 
 ## Homepage (lxc-tools)
 

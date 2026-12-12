@@ -1,0 +1,16 @@
+- name: Create folder
+  ansible.builtin.file:
+    path: "{{ docker_compose_dir }}/mealie"
+    state: directory
+    mode: "0755"
+
+# On the LXC rootfs, not a /data volume: lxc-tools has none, and the rootfs is in the PBS
+# container backups (/data mounts are backup=0), so recipes and images are backed up as-is.
+- name: Create data directory
+  ansible.builtin.file:
+    path: "{{ docker_compose_dir }}/mealie/data"
+    state: directory
+    mode: "0755"
+
+- name: Deploy via Podman Quadlet
+  ansible.builtin.include_tasks: podman.yaml

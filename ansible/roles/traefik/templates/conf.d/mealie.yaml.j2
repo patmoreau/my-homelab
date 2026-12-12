@@ -1,0 +1,17 @@
+http:
+  routers:
+    mealie:
+      rule: "Host(`recipes.moreaulab.ca`)"
+      entryPoints:
+        - websecure
+      # No oauth2-auth: Mealie has its own login, and its API tokens and share links must
+      # work without the SSO redirect.
+      tls:
+        certResolver: cloudflare
+      service: mealie
+
+  services:
+    mealie:
+      loadBalancer:
+        servers:
+          - url: "http://{{ hostvars['lxc-tools']['ansible_host'] }}:9000"
