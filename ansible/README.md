@@ -1381,6 +1381,13 @@ Use those names in the setup wizard (no SSL):
 Set the Jellyfin "external URL" to `https://jellyfin.moreaulab.ca` so links open the real
 site. The homepage tile uses the native `seerr` widget with `vault_seerr_api_key`.
 
+**Not on Pocket ID (yet).** Seerr 3.5.2 has no OIDC sign-in and cannot trust a forward-auth
+header; both exist only as open pull requests (`seerr-team/seerr` #2715 OIDC, #1564 forward
+auth). It stays on its own Jellyfin login, so it needs a Jellyfin account **with a
+password**: the SSO-only `pmoreau` Jellyfin account cannot sign in here. A passkey gate in
+front was rejected: two logins, and family members outside `homelab_admins` would be locked
+out. Revisit when #2715 ships in a release.
+
 ## Mealie (lxc-tools)
 
 `mealie` runs `ghcr.io/mealie-recipes/mealie` as a single Quadlet unit on host networking
