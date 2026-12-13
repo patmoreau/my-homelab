@@ -101,13 +101,14 @@ load on 12.x. Pin the Jellyfin image (Renovate does) and check the plugin's
 [requirements table](https://github.com/be-nj/jellyfin-sso/blob/main/docs/requirements.md)
 before a Jellyfin upgrade: a release that breaks the plugin API leaves only local logins.
 
-- Pocket ID client `Jellyfin`: **public** (no secret, nothing in the vault), PKCE, group
-  `homelab_admins`. Callback: the Redirect URI the plugin's provider card prints.
+- Pocket ID client `Jellyfin`: **public** (no secret, nothing in the vault), PKCE, groups
+  `homelab_admins` and `homelab_family`. Callback: the Redirect URI the plugin's provider card prints.
 - Provider: issuer `https://id.moreaulab.ca`, create account at first login on, groups
   claim `groups`, **Scopes `openid profile email groups`** (left empty, the plugin asks for
   `openid profile email`, Pocket ID sends no groups, and the user gets `admin=False`,
   no libraries). Group mapping `homelab_admins`: Administrator **and All libraries** (the
-  mapping grants nothing it does not tick). Permissions are rewritten from
+  mapping grants nothing it does not tick). Second mapping `homelab_family`: the family
+  libraries only, no Administrator. Permissions are rewritten from
   the groups on **every** SSO login, so change them in the mapping, not on the user.
 - Accounts: `pmoreau` is the SSO account (created at first login). `admin` stays an
   unlinked local administrator with a password: break-glass when Pocket ID or lxc-gateway
@@ -1148,10 +1149,27 @@ settings in its own database (set in its admin UI), the client secret is not in 
 it is in Vaultwarden. Existing accounts are **linked**, not matched by email, and auto
 registration stays off, so a sign-in can never create a second, empty account.
 
+**Family accounts.** Pocket ID group `homelab_family` (display name `homelab-family`) holds
+non-admin family members; `pmoreau` is in it too. Its clients: Jellyfin, Immich, Mealie,
+Vaultwarden (allowed groups `homelab-admins` + `homelab-family`). Everything else —
+the oauth2-proxy gate (Grafana is Admin for anyone who passes), Proxmox, PBS, Penpot,
+Karakeep, Home Assistant — stays `homelab_admins` only. Adding someone:
+
+1. Pocket ID → Users: create them (email verified), add to `homelab-family`, send a
+   one-time sign-in link so they register a passkey.
+2. Jellyfin: nothing; the `homelab_family` group mapping creates the account at first
+   sign-in (chosen libraries, not Administrator).
+3. Immich: Administration → Users → create with the same email (auto register is off);
+   the first OAuth sign-in links by email. Normal user role.
+4. Mealie: Admin → Users → create with the same email, in the household's group
+   (`OIDC_SIGNUP_ENABLED=false`); the sign-in matches by email.
+5. Vaultwarden: nothing; `SIGNUPS_ALLOWED=true` lets the first SSO sign-in create the
+   account, then they choose a master password. Share logins through an Organization.
+
 | App | Configured in | Callback URLs | Break-glass |
 | --- | ------------- | ------------- | ----------- |
 | Immich | Admin → Settings → OAuth Authentication (issuer `https://id.moreaulab.ca`, scope `openid email profile`, auto register off); account linked from Account Settings → OAuth. Password Login turned off (Administration → Settings → Authentication) | `https://photos.moreaulab.ca/auth/login`, `https://photos.moreaulab.ca/user-settings`, `app.immich:///oauth-callback` (mobile) | `podman exec immich_server immich-admin enable-password-login` on lxc-immich |
-| Mealie | `mealie.env.j2` (`OIDC_*`, secret in the vault); `FORWARDED_ALLOW_IPS` = lxc-gateway so the redirect URI is https. Existing account matched by email (verified in Pocket ID), `OIDC_USER_GROUP=homelab_admins`. `ALLOW_PASSWORD_LOGIN=false`, `OIDC_AUTO_REDIRECT=true`: the login page goes straight to Pocket ID | `https://recipes.moreaulab.ca/login` | `ALLOW_PASSWORD_LOGIN=true` + redeploy, then `/login?direct=1` |
+| Mealie | `mealie.env.j2` (`OIDC_*`, secret in the vault); `FORWARDED_ALLOW_IPS` = lxc-gateway so the redirect URI is https. Existing account matched by email (verified in Pocket ID), `OIDC_USER_GROUP=homelab_family` (normal users), `OIDC_ADMIN_GROUP=homelab_admins` (admin flag re-applied every sign-in). `ALLOW_PASSWORD_LOGIN=false`, `OIDC_AUTO_REDIRECT=true`: the login page goes straight to Pocket ID | `https://recipes.moreaulab.ca/login` | `ALLOW_PASSWORD_LOGIN=true` + redeploy, then `/login?direct=1` |
 | Karakeep | `karakeep.env.j2` (`OAUTH_*`, secret in the vault). PKCE always on. Existing account linked by email on first sign-in (done; the dangerous-linking flag that needed was removed). `DISABLE_PASSWORD_AUTH=true` and `karakeep_disable_signups: true`: no login form, no new accounts; no group check in Karakeep, so the Pocket ID client's allowed group is the gate. The browser extension and mobile apps keep using API keys | `https://bookmarks.moreaulab.ca/api/auth/callback/custom` | `DISABLE_PASSWORD_AUTH=false` + redeploy |
 | Penpot | `penpot.env.j2` (`enable-login-with-oidc`, `PENPOT_OIDC_*`, secret in the vault). No PKCE (Penpot sends none). `disable-registration` blocks OIDC sign-ups. `PENPOT_SSRF_ALLOWED_HOSTS=id.moreaulab.ca`: Penpot's SSRF guard refuses private addresses, and split DNS resolves Pocket ID to Traefik, so discovery failed without it. Linking the existing password account **requires `email_verified=true`**, so the Pocket ID user has "Email address is verified" ticked. `disable-login-with-password`: Pocket ID only | `https://penpot.moreaulab.ca/api/auth/oidc/callback` | Drop `disable-login-with-password` from `PENPOT_FLAGS` + redeploy |
 | Proxmox VE | `pve_oidc` role (`proxmox.yaml`): realm `pocket-id` (default), `username-claim username` so the user is `pmoreau@pocket-id`, `groups-claim groups` with autocreate + overwrite, so Pocket ID's `homelab_admins` lands in `homelab_admins-pocket-id` (Administrator on `/`). No PKCE. Realm settings apply only at creation: change with `pveum realm modify` | `https://pve.moreaulab.ca`, `https://192.168.8.10:8006` (PVE sends the page origin) | `root@pam` / `pmoreau@pam` (Realm: Linux PAM) |
