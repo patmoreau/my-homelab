@@ -13,6 +13,12 @@ EnvironmentFile=/opt/docker/penpot/penpot.env
 # Only these two point at the admin console. Set per unit, not in the shared env file,
 # because the console itself refuses a URI that does not end at its own /admin-console path.
 Environment=PENPOT_ADMIN_CONSOLE_URI=http://127.0.0.1:3000
+# Cap the JVM. run.sh sets no -Xmx, and in this nested container the JVM sized its heap
+# from RAM it cannot have: on 2.20.0 the backend grew to 4.5 GB RSS in two days, filled the
+# 6 GB LXC (swap full, 85% full memory pressure, load 75) without ever OOM-killing, and
+# took Penpot and SSH down. With a cap the heap is collected instead of growing; ~1 GB of
+# off-heap (metaspace, code cache, direct buffers) comes on top.
+Environment="JAVA_OPTS=-Xmx2g -XX:MaxDirectMemorySize=512m"
 
 [Service]
 Restart=always
