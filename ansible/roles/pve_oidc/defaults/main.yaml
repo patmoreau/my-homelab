@@ -1,0 +1,9 @@
+---
+# Pocket ID sign-in for the Proxmox VE web UI (OpenID Connect realm).
+pve_oidc_realm: pocket-id
+pve_oidc_issuer_url: "https://{{ pocket_id_domain }}"
+# preferred_username, so the user is <Pocket ID username>@pocket-id. Fixed at realm
+# creation: PVE cannot change the username claim of an existing realm.
+pve_oidc_username_claim: username
+# The groups claim maps each Pocket ID group to a PVE group named <group>-<realm>.
+pve_oidc_admin_group: "homelab_admins-{{ pve_oidc_realm }}"

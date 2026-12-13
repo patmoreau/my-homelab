@@ -533,6 +533,64 @@
   changed_when: false
 
 # ---------------------------------------------------------------------------
+# Pocket ID sign-in. root@pam and pmoreau@pbs stay as the break-glass logins. Realm
+# settings are only set at creation; change it with `proxmox-backup-manager openid update`.
+# ---------------------------------------------------------------------------
+
+- name: Query PBS OpenID realms
+  ansible.builtin.command: proxmox-backup-manager openid list --output-format json
+  register: pbs_oidc_realms_raw
+  changed_when: false
+  check_mode: false
+
+- name: Create the Pocket ID OpenID realm
+  ansible.builtin.command:
+    argv:
+      - proxmox-backup-manager
+      - openid
+      - create
+      - "{{ pbs_oidc_realm }}"
+      - --issuer-url
+      - "{{ pbs_oidc_issuer_url }}"
+      - --client-id
+      - "{{ vault_pbs_oidc_client_id }}"
+      - --client-key
+      - "{{ vault_pbs_oidc_client_secret }}"
+      - --username-claim
+      - username
+      - --autocreate
+      - "true"
+      - --default
+      - "true"
+      - --comment
+      - Pocket ID passkey
+  when: pbs_oidc_realm not in (pbs_oidc_realms_raw.stdout | from_json | map(attribute='realm') | list)
+  changed_when: true
+  no_log: true
+
+- name: Query PBS users
+  ansible.builtin.command: proxmox-backup-manager user list --output-format json
+  register: pbs_oidc_users_raw
+  changed_when: false
+  check_mode: false
+
+# Created ahead of the first sign-in so the ACL below can reference it.
+- name: Ensure Pocket ID admin users exist
+  ansible.builtin.command: >
+    proxmox-backup-manager user create {{ item }}@{{ pbs_oidc_realm }}
+    --comment "Pocket ID homelab admin"
+  loop: "{{ pbs_oidc_admin_users }}"
+  when: (item ~ '@' ~ pbs_oidc_realm) not in (pbs_oidc_users_raw.stdout | from_json | map(attribute='userid') | list)
+  changed_when: true
+
+- name: Grant Admin on / to Pocket ID admin users
+  ansible.builtin.command: >
+    proxmox-backup-manager acl update / Admin --auth-id {{ item }}@{{ pbs_oidc_realm }}
+  loop: "{{ pbs_oidc_admin_users }}"
+  changed_when: false
+  # Idempotent: re-applying the same ACL is a no-op on PBS
+
+# ---------------------------------------------------------------------------
 # Expose TLS fingerprint as a host fact so proxmox-backup-client roles
 # can write it into their env file without interactive prompts.
 # ---------------------------------------------------------------------------

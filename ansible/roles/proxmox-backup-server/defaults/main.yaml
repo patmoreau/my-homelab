@@ -66,3 +66,14 @@ pbs_s3_cache_path: /var/lib/proxmox-backup/s3-cache
 # week. A full re-read costs a few GB of downloads weekly: egress is free on R2 and the object
 # reads sit far inside the free tier.
 pbs_s3_verify_ignore_verified: false
+
+# ---------------------------------------------------------------------------
+# Pocket ID sign-in (OpenID realm)
+# ---------------------------------------------------------------------------
+pbs_oidc_realm: pocket-id
+pbs_oidc_issuer_url: "https://{{ pocket_id_domain }}"
+# PBS has no groups claim, so admins are listed by Pocket ID username (preferred_username).
+# Each gets <username>@pocket-id with Admin on /. Anyone else who signs in is auto-created
+# with no privileges.
+pbs_oidc_admin_users:
+  - pmoreau

@@ -579,6 +579,8 @@ These must be populated to deploy all services:
 | `vault_grafana_alert_webhook_id`        | grafana, homeassistant               | Shared webhook id: Grafana's contact point posts to it, the HA automation listens on it                     |
 | `vault_jellyfin_api_key`                | homepage                             | Jellyfin API key for widget                                                                               |
 | `vault_pbs_encryption_key`              | proxmox-backup-client                | PBS client-side encryption key (JSON, `kdf: none`). Chunks are encrypted in the container, so the NAS and every copy made from it hold ciphertext. **Losing it loses every encrypted backup** — escrow it outside the homelab and never in Vaultwarden, which PBS itself backs up. See [`docs/pbs-encryption-and-restore.md`](../docs/pbs-encryption-and-restore.md) |
+| `vault_pbs_oidc_client_id`              | proxmox-backup-server                | Client ID of the `Proxmox Backup Server` client in Pocket ID (`pocket-id` realm) |
+| `vault_pbs_oidc_client_secret`          | proxmox-backup-server                | Its client secret |
 | `vault_pbs_token_id`                    | homepage, proxmox-backup-server      | PBS API token id (`pmoreau@pbs!homepage`) for the `proxmoxbackupserver` widget                            |
 | `vault_pbs_token_secret`                | homepage                             | Secret shown once by `proxmox-backup-manager user generate-token`; regenerate the token if lost           |
 | `vault_proxmox_username`                | homepage                             | Proxmox API token (`user@pam!token`)                                                                      |
@@ -630,6 +632,8 @@ These must be populated to deploy all services:
 | `vault_penpot_postgres_password`        | penpot                               | Penpot PostgreSQL password (`POSTGRES_PASSWORD` and `PENPOT_DATABASE_PASSWORD`)                          |
 | `vault_penpot_secret_key`               | penpot                               | `PENPOT_SECRET_KEY`. Derives session and invitation keys. Keep it stable once users exist                |
 | `vault_pocket_id_encryption_key`        | pocket-id                            | `ENCRYPTION_KEY` (`openssl rand -hex 32`). Encrypts Pocket ID's signing keys at rest in its data dir. Keep it stable: a new key cannot read the old keys, which invalidates every OIDC client. Not in the PBS archive, so the vault is its only copy |
+| `vault_pve_oidc_client_id`              | pve_oidc                             | Client ID of the `Proxmox VE` client in Pocket ID (`pocket-id` realm) |
+| `vault_pve_oidc_client_secret`          | pve_oidc                             | Its client secret |
 | `vault_nut_admin_password`              | nut_server                           | NUT `upsmon` primary password — local monitor that shuts the Proxmox host down on low battery            |
 | `vault_nut_monitor_password`            | nut_server                           | NUT `homeassistant` read-only password — used by the Home Assistant NUT integration                      |
 | `vault_oauth2_proxy_client_id`          | oauth2-proxy                         | Client ID of the `Moreau Lab` client (used by oauth2-proxy) in Pocket ID (Administration → Clients); also used by grafana for sign-out |
@@ -1119,6 +1123,8 @@ registration stays off, so a sign-in can never create a second, empty account.
 | Mealie | `mealie.env.j2` (`OIDC_*`, secret in the vault); `FORWARDED_ALLOW_IPS` = lxc-gateway so the redirect URI is https. Existing account matched by email; `OIDC_REQUIRES_EMAIL_VERIFICATION=false` because Pocket ID never verifies emails, `OIDC_USER_GROUP=homelab_admins` | `https://recipes.moreaulab.ca/login` | Password login still enabled |
 | Karakeep | `karakeep.env.j2` (`OAUTH_*`, secret in the vault). PKCE always on. Existing account linked by email (`OAUTH_ALLOW_DANGEROUS_EMAIL_ACCOUNT_LINKING=true`, needed because Pocket ID never verifies emails); no group check in Karakeep, so the Pocket ID client's allowed group is the gate. The browser extension and mobile apps keep using API keys | `https://bookmarks.moreaulab.ca/api/auth/callback/custom` | Password login still enabled |
 | Penpot | `penpot.env.j2` (`enable-login-with-oidc`, `PENPOT_OIDC_*`, secret in the vault). No PKCE (Penpot sends none). `disable-registration` blocks OIDC sign-ups. `PENPOT_SSRF_ALLOWED_HOSTS=id.moreaulab.ca`: Penpot's SSRF guard refuses private addresses, and split DNS resolves Pocket ID to Traefik, so discovery failed without it. Linking the existing password account **requires `email_verified=true`**, so the Pocket ID user has "Email address is verified" ticked | `https://penpot.moreaulab.ca/api/auth/oidc/callback` | Password login still enabled |
+| Proxmox VE | `pve_oidc` role (`proxmox.yaml`): realm `pocket-id` (default), `username-claim username` so the user is `pmoreau@pocket-id`, `groups-claim groups` with autocreate + overwrite, so Pocket ID's `homelab_admins` lands in `homelab_admins-pocket-id` (Administrator on `/`). No PKCE. Realm settings apply only at creation: change with `pveum realm modify` | `https://pve.moreaulab.ca`, `https://192.168.8.10:8006` (PVE sends the page origin) | `root@pam` / `pmoreau@pam` (Realm: Linux PAM) |
+| Proxmox Backup Server | `proxmox-backup-server` role: realm `pocket-id` (default), `username-claim username`. PBS has no groups claim, so admins are listed in `pbs_oidc_admin_users` (created ahead, Admin on `/`); anyone else is auto-created with no rights. No PKCE | `https://pbs.moreaulab.ca`, `https://192.168.8.48:8007` | `root@pam` / `pmoreau@pbs` |
 
 ## Karakeep (lxc-karakeep)
 
@@ -1279,16 +1285,16 @@ own login is set to the passthrough `direct` strategy, so the passkey is the onl
   Attribute mapping on the `local` backend: `path` `/mnt/`, `password` the admin password
   (plaintext; the `local` backend checks it against `auth.admin`, see the note below).
   Filestash stores the mapping encrypted in `config.json`.
+  Two errors on the way: `mapping_error - invalid template for local["password"]` means the
+  field still holds `{{ .password }}` from a form strategy (`direct` has no form, so the
+  template has nothing to read); `Invalid account` means the value is not exactly
+  `vault_filestash_admin_password` (watch for a trailing space when pasting).
 - `/admin` still asks for the admin password: break-glass, behind the gate as well.
 - No share links are in use (the `Share` table is empty). A public share would need an open
   router for `/s/` and `/api/share` first, since the gate answers everyone else with 401.
 - The blackbox probe calls `lxc-media:8334` directly, so it is unaffected.
 
 ### First-run setup
-  Two errors on the way: `mapping_error - invalid template for local["password"]` means the
-  field still holds `{{ .password }}` from a form strategy (`direct` has no form, so the
-  template has nothing to read); `Invalid account` means the value is not exactly
-  `vault_filestash_admin_password` (watch for a trailing space when pasting).
 
 The admin password comes from the vault via `ADMIN_PASSWORD`, so the first-visit password
 prompt is already answered — log straight into `https://docs.moreaulab.ca/admin` with
@@ -1578,6 +1584,7 @@ inventory and roadmap):
 | `pve_nas_idmap` | `/etc/subuid` + `/etc/subgid` entries for unprivileged-LXC UID/GID mapping |
 | `pve_tuning` | ZFS ARC cap (`zfs_arc_max`) + timezone |
 | `pve_api_access` | PVE `pveum` groups/users/tokens/ACLs (create-if-missing) |
+| `pve_oidc` | Pocket ID OpenID realm `pocket-id` (default login realm), group `homelab_admins-pocket-id` with Administrator on `/` (create-if-missing) |
 | `node_exporter_pkg` | `prometheus-node-exporter` (Debian package) for hosts with no Quadlet runtime: the hypervisor and lxc-pbs. Retires any hand-installed binary unit it finds first — both bind :9100 |
 | `nut_server` | UPS monitoring (below) |
 

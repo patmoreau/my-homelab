@@ -1,0 +1,74 @@
+---
+# Pocket ID realm for the PVE web UI. root@pam and pmoreau@pam stay as the break-glass
+# logins (PAM realm). Realm settings are only set at creation; change an existing realm
+# with `pveum realm modify` (the username claim cannot be changed at all).
+- name: Query PVE realms
+  ansible.builtin.command: pveum realm list --output-format json
+  register: pve_oidc_realms_raw
+  changed_when: false
+  check_mode: false
+
+- name: Create the Pocket ID OpenID realm
+  ansible.builtin.command:
+    argv:
+      - pveum
+      - realm
+      - add
+      - "{{ pve_oidc_realm }}"
+      - --type
+      - openid
+      - --issuer-url
+      - "{{ pve_oidc_issuer_url }}"
+      - --client-id
+      - "{{ vault_pve_oidc_client_id }}"
+      - --client-key
+      - "{{ vault_pve_oidc_client_secret }}"
+      - --username-claim
+      - "{{ pve_oidc_username_claim }}"
+      - --scopes
+      - openid email profile groups
+      - --autocreate
+      - "1"
+      - --groups-claim
+      - groups
+      - --groups-autocreate
+      - "1"
+      - --groups-overwrite
+      - "1"
+      - --default
+      - "1"
+      - --comment
+      - Pocket ID passkey
+  when: pve_oidc_realm not in (pve_oidc_realms_raw.stdout | from_json | map(attribute='realm') | list)
+  changed_when: true
+  no_log: true
+
+# Created up front so its ACL exists before the first sign-in; the groups claim then puts
+# Pocket ID's homelab_admins members into it (and groups-overwrite takes them out again).
+- name: Query PVE groups
+  ansible.builtin.command: pveum group list --output-format json
+  register: pve_oidc_groups_raw
+  changed_when: false
+  check_mode: false
+
+- name: Ensure the Pocket ID admin group exists
+  ansible.builtin.command: "pveum group add {{ pve_oidc_admin_group }} --comment 'Pocket ID homelab_admins'"
+  when: pve_oidc_admin_group not in (pve_oidc_groups_raw.stdout | from_json | map(attribute='groupid') | list)
+  changed_when: true
+
+- name: Query PVE ACLs
+  ansible.builtin.command: pveum acl list --output-format json
+  register: pve_oidc_acls_raw
+  changed_when: false
+  check_mode: false
+
+- name: Grant Administrator on / to the Pocket ID admin group
+  ansible.builtin.command: "pveum acl modify / --groups {{ pve_oidc_admin_group }} --roles Administrator"
+  when: >-
+    pve_oidc_acls_raw.stdout | from_json
+    | selectattr('type', 'equalto', 'group')
+    | selectattr('ugid', 'equalto', pve_oidc_admin_group)
+    | selectattr('path', 'equalto', '/')
+    | selectattr('roleid', 'equalto', 'Administrator')
+    | list | length == 0
+  changed_when: true
