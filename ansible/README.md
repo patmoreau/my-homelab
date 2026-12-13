@@ -619,6 +619,8 @@ These must be populated to deploy all services:
 | `vault_holefeeder_powersync_admin_token`| holefeeder                           | PowerSync service admin token                                                                            |
 | `vault_karakeep_meili_master_key`       | karakeep                             | 64-char hex (`openssl rand -hex 32`). `MEILI_MASTER_KEY`, shared by Karakeep and its Meilisearch |
 | `vault_karakeep_nextauth_secret`        | karakeep                             | 64-char hex (`openssl rand -hex 32`). `NEXTAUTH_SECRET`, signs sessions — changing it logs everyone out |
+| `vault_karakeep_oauth_client_id`        | karakeep                             | Client ID of the `Karakeep` client in Pocket ID |
+| `vault_karakeep_oauth_client_secret`    | karakeep                             | Its client secret |
 | `vault_mail_api_key`                    | essere, penpot                       | Resend API key. Used as the SMTP password (`smtp.resend.com`) by essere and penpot                       |
 | `vault_mealie_oidc_client_id`           | mealie                               | Client ID of the `Mealie` client in Pocket ID |
 | `vault_mealie_oidc_client_secret`       | mealie                               | Its client secret |
@@ -1104,6 +1106,7 @@ registration stays off, so a sign-in can never create a second, empty account.
 | --- | ------------- | ------------- | ----------- |
 | Immich | Admin → Settings → OAuth Authentication (issuer `https://id.moreaulab.ca`, scope `openid email profile`, auto register off); account linked from Account Settings → OAuth | `https://photos.moreaulab.ca/auth/login`, `https://photos.moreaulab.ca/user-settings`, `app.immich:///oauth-callback` (mobile) | `podman exec immich_server immich-admin enable-password-login` on lxc-immich |
 | Mealie | `mealie.env.j2` (`OIDC_*`, secret in the vault); `FORWARDED_ALLOW_IPS` = lxc-gateway so the redirect URI is https. Existing account matched by email; `OIDC_REQUIRES_EMAIL_VERIFICATION=false` because Pocket ID never verifies emails, `OIDC_USER_GROUP=homelab_admins` | `https://recipes.moreaulab.ca/login` | Password login still enabled |
+| Karakeep | `karakeep.env.j2` (`OAUTH_*`, secret in the vault). PKCE always on. Existing account linked by email (`OAUTH_ALLOW_DANGEROUS_EMAIL_ACCOUNT_LINKING=true`, needed because Pocket ID never verifies emails); no group check in Karakeep, so the Pocket ID client's allowed group is the gate. The browser extension and mobile apps keep using API keys | `https://bookmarks.moreaulab.ca/api/auth/callback/custom` | Password login still enabled |
 
 ## Karakeep (lxc-karakeep)
 
