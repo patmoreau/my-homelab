@@ -616,8 +616,6 @@ These must be populated to deploy all services:
 | `vault_karakeep_meili_master_key`       | karakeep                             | 64-char hex (`openssl rand -hex 32`). `MEILI_MASTER_KEY`, shared by Karakeep and its Meilisearch |
 | `vault_karakeep_nextauth_secret`        | karakeep                             | 64-char hex (`openssl rand -hex 32`). `NEXTAUTH_SECRET`, signs sessions — changing it logs everyone out |
 | `vault_mail_api_key`                    | essere, penpot                       | Resend API key. Used as the SMTP password (`smtp.resend.com`) by essere and penpot                       |
-| `vault_matter_hub_password`             | homeassistant                        | Matter Hub web UI login password (`HAMH_HTTP_AUTH_PASSWORD`)                                             |
-| `vault_matter_hub_username`             | homeassistant                        | Matter Hub web UI login username (`HAMH_HTTP_AUTH_USERNAME`)                                             |
 | `vault_penpot_postgres_password`        | penpot                               | Penpot PostgreSQL password (`POSTGRES_PASSWORD` and `PENPOT_DATABASE_PASSWORD`)                          |
 | `vault_penpot_secret_key`               | penpot                               | `PENPOT_SECRET_KEY`. Derives session and invitation keys. Keep it stable once users exist                |
 | `vault_pocket_id_encryption_key`        | pocket-id                            | `ENCRYPTION_KEY` (`openssl rand -hex 32`). Encrypts Pocket ID's signing keys at rest in its data dir. Keep it stable: a new key cannot read the old keys, which invalidates every OIDC client. Not in the PBS archive, so the vault is its only copy |
@@ -1443,9 +1441,13 @@ or Supervised, and this HA runs as a plain container, so the add-on cannot be in
 
 - Quadlet `homeassistant-matter-hub.service` in the `homeassistant` role, host networking.
 - Reuses `vault_homeassistant_api_key` (a long-lived HA token) as `HAMH_HOME_ASSISTANT_ACCESS_TOKEN`.
-- Web UI login from `vault_matter_hub_username` / `vault_matter_hub_password`. Since 2.1.0 the UI
-  answers only localhost when no login is set (LAN and Traefik get `403`), so the login is required.
-  The probe uses `/api/health/ready`, which skips the login.
+- **No Matter Hub login:** Pocket ID (the `oauth2-auth` middleware on its Traefik router) is
+  the only gate. `matter-hub-config.json` (`HAMH_CONFIG`) whitelists by source IP:
+  `lxc-gateway` (Traefik) and `lxc-monitoring` (the `/api/health/ready` probe); every other
+  address gets `403`, so the UI is not reachable around the SSO from the LAN. It also lists
+  `matter.moreaulab.ca` in `httpAllowedHosts`: since 2.1.0 unknown `Host` headers are refused.
+  A config file, not env, because on 2.1.0 each `HAMH_` variable takes one value. Matter Hub
+  checks the socket address only, never `X-Forwarded-For`, so the list cannot be spoofed by header.
 - Image pinned in the `.container` template (`2.1.0` now). Renovate bumps it through the `.container` template.
 - mDNS is pinned to `eth0` (main LAN) so the IoT VLAN interface is not advertised.
 - Web UI at `https://matter.moreaulab.ca` (Traefik `conf.d/matter.yaml`, behind Pocket ID SSO), also

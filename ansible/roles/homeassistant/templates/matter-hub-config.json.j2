@@ -1,0 +1,7 @@
+{
+  "httpIpWhitelist": [
+    "{{ hostvars['lxc-gateway']['ansible_host'] }}",
+    "{{ hostvars['lxc-monitoring']['ansible_host'] }}"
+  ],
+  "httpAllowedHosts": ["matter.moreaulab.ca"]
+}

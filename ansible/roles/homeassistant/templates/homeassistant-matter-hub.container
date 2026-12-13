@@ -10,6 +10,8 @@ Image=ghcr.io/riddix/home-assistant-matter-hub:2.1.0
 Network=host
 EnvironmentFile=/opt/docker/homeassistant/matter-hub.env
 Volume=/data/matter-hub:/data
+# Access list (IP whitelist + allowed hosts); see matter-hub.env.j2.
+Volume=/opt/docker/homeassistant/matter-hub-config.json:/config/matter-hub.json:ro
 
 [Service]
 Restart=always

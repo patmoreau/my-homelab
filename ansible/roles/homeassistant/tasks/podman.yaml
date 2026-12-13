@@ -52,6 +52,15 @@
     mode: "0600"
   register: matter_hub_env
 
+# Access list as a config file, not env: on 2.1.0 each HAMH_ env var takes one value and
+# the IP whitelist needs two (Traefik + the blackbox probe).
+- name: Create Matter Hub config file
+  ansible.builtin.template:
+    src: matter-hub-config.json.j2
+    dest: "{{ docker_compose_dir }}/homeassistant/matter-hub-config.json"
+    mode: "0644"
+  register: matter_hub_config
+
 - name: Deploy Matter Hub Quadlet unit
   ansible.builtin.template:
     src: homeassistant-matter-hub.container
@@ -62,5 +71,5 @@
 - name: Start Matter Hub
   ansible.builtin.systemd:
     name: homeassistant-matter-hub.service
-    state: "{{ 'restarted' if (matter_hub_quadlet.changed or matter_hub_env.changed) else 'started' }}"
+    state: "{{ 'restarted' if (matter_hub_quadlet.changed or matter_hub_env.changed or matter_hub_config.changed) else 'started' }}"
     daemon_reload: true
