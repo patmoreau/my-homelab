@@ -1285,6 +1285,10 @@ own login is set to the passthrough `direct` strategy, so the passkey is the onl
 - The blackbox probe calls `lxc-media:8334` directly, so it is unaffected.
 
 ### First-run setup
+  Two errors on the way: `mapping_error - invalid template for local["password"]` means the
+  field still holds `{{ .password }}` from a form strategy (`direct` has no form, so the
+  template has nothing to read); `Invalid account` means the value is not exactly
+  `vault_filestash_admin_password` (watch for a trailing space when pasting).
 
 The admin password comes from the vault via `ADMIN_PASSWORD`, so the first-visit password
 prompt is already answered — log straight into `https://docs.moreaulab.ca/admin` with
