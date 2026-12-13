@@ -1090,6 +1090,18 @@ away; until then anyone who reaches the page can claim the admin account. Regist
 passkey (another device or a hardware key) as a backup. Losing every passkey means
 recovering with a one-time sign-in link (valid 1 h): `podman exec pocket-id /app/pocket-id one-time-access-token <username-or-email>`. The image has no shell, so call `/app/pocket-id` directly.
 
+### Apps that sign in with Pocket ID directly (OIDC)
+
+These are not behind the oauth2-proxy gate; each has its own client in Pocket ID
+(Administration → Clients, allowed group `homelab-admins`). Where the app keeps its OIDC
+settings in its own database (set in its admin UI), the client secret is not in the vault —
+it is in Vaultwarden. Existing accounts are **linked**, not matched by email, and auto
+registration stays off, so a sign-in can never create a second, empty account.
+
+| App | Configured in | Callback URLs | Break-glass |
+| --- | ------------- | ------------- | ----------- |
+| Immich | Admin → Settings → OAuth Authentication (issuer `https://id.moreaulab.ca`, scope `openid email profile`, auto register off); account linked from Account Settings → OAuth | `https://photos.moreaulab.ca/auth/login`, `https://photos.moreaulab.ca/user-settings`, `app.immich:///oauth-callback` (mobile) | `podman exec immich_server immich-admin enable-password-login` on lxc-immich |
+
 ## Karakeep (lxc-karakeep)
 
 Karakeep (bookmarks / read-later, formerly Hoarder) has its own LXC — three containers were
