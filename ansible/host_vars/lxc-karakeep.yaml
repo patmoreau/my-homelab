@@ -1,5 +1,5 @@
 # The first account created becomes admin; set to true once accounts exist.
-karakeep_disable_signups: false
+karakeep_disable_signups: true
 
 # The Meilisearch index is rebuildable from Karakeep (Admin -> Background jobs -> Reindex),
 # so it stays out of the PBS archive; bookmarks and page archives in /data/karakeep are kept.
