@@ -86,6 +86,16 @@
   when: '"<TrustedNetworks>" not in (radarr_config_raw.content | b64decode)'
   register: radarr_trusted_networks_added
 
+# External: the passkey gate in front (oauth2-auth on the Traefik router) is the login, so
+# Radarr shows no form of its own. The API still needs its key whatever this says.
+# The seeded config.xml always carries the tag, so only the rewrite case exists.
+- name: Set AuthenticationMethod in config.xml
+  ansible.builtin.replace:
+    path: /data/radarr/config.xml
+    regexp: '<AuthenticationMethod>[^<]*</AuthenticationMethod>'
+    replace: '<AuthenticationMethod>{{ radarr_authentication_method }}</AuthenticationMethod>'
+  register: radarr_auth_method_set
+
 - name: Deploy via Podman Quadlet
   ansible.builtin.include_tasks: podman.yaml
 

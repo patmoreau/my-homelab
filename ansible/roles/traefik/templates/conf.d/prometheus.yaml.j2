@@ -1,9 +1,26 @@
 http:
   routers:
+    # Passkey gate. Grafana and Homepage reach Prometheus on its LAN port, not through here.
+    # Page visits (Sec-Fetch-Dest: document) may start a Pocket ID sign-in.
+    # Longer rule, so it outranks the router below.
+    prometheus-signin:
+      rule: "Host(`prometheus.moreaulab.ca`) && Header(`Sec-Fetch-Dest`, `document`)"
+      entryPoints:
+        - websecure
+      middlewares:
+        - oauth2-auth@file
+      tls:
+        certResolver: cloudflare
+      service: prometheus
+
+    # Everything else (favicon, scripts, XHR, iframes, non-browser callers) is
+    # checked without starting a sign-in: 401 when there is no session. See auth.yaml.
     prometheus:
       rule: "Host(`prometheus.moreaulab.ca`)"
       entryPoints:
         - websecure
+      middlewares:
+        - oauth2-auth-noredirect@file
       tls:
         certResolver: cloudflare
       service: prometheus

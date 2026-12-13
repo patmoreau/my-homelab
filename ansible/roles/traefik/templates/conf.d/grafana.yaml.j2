@@ -13,26 +13,26 @@ http:
         certResolver: cloudflare
       service: grafana
 
-    # Panels embedded in Homepage: authenticate, but never start a sign-in from an iframe
-    # (see oauth2-auth-noredirect in auth.yaml). Browsers send Sec-Fetch-Dest: iframe for
-    # frame loads; top-level visits carry `document` and fall through to the router below.
-    grafana-embed:
-      rule: "Host(`grafana.moreaulab.ca`) && Header(`Sec-Fetch-Dest`, `iframe`)"
-      priority: 90
+    # Page visits (Sec-Fetch-Dest: document) may start a Pocket ID sign-in.
+    # Longer rule, so it outranks the router below.
+    grafana-signin:
+      rule: "Host(`grafana.moreaulab.ca`) && Header(`Sec-Fetch-Dest`, `document`)"
       entryPoints:
         - websecure
       middlewares:
-        - oauth2-auth-noredirect@file
+        - oauth2-auth@file
       tls:
         certResolver: cloudflare
       service: grafana
 
+    # Everything else (favicon, scripts, XHR, iframes, non-browser callers) is
+    # checked without starting a sign-in: 401 when there is no session. See auth.yaml.
     grafana:
       rule: "Host(`grafana.moreaulab.ca`)"
       entryPoints:
         - websecure
       middlewares:
-        - oauth2-auth@file
+        - oauth2-auth-noredirect@file
       tls:
         certResolver: cloudflare
       service: grafana

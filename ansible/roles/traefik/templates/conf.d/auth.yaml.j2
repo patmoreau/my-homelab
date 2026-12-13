@@ -1,5 +1,5 @@
 # Pocket ID SSO front door (via oauth2-proxy). `oauth2-auth@file` is the middleware to hang
-# on any router that should require a login; it is applied to homepage, grafana and matter.
+# (via the two-router pattern below) on any host that should require a login.
 http:
   routers:
     # The proxy's own hostname must stay unauthenticated — it is where the Pocket ID
@@ -30,11 +30,12 @@ http:
           - X-Auth-Request-Preferred-Username
 
     # Same check, but never starts a sign-in: /oauth2/auth answers a bare 401 instead of
-    # the 302 to Pocket ID. For iframe requests (the Grafana panels Homepage embeds). If
-    # those could sign in, an open Homepage tab silently re-created the session a second
-    # after a sign-out (Pocket ID still had you signed in), and six panels signing in at
-    # once made five fail with a PKCE mismatch (Pocket ID honours one of them). Homepage
-    # itself is behind oauth2-auth, so its panels only load once the cookie exists.
+    # the 302 to Pocket ID. Every gated host has two routers: `<app>-signin` (page visits,
+    # Sec-Fetch-Dest: document) uses oauth2-auth; `<app>` (everything else) uses this one.
+    # When a page loads with no session, its favicon, scripts and iframes would otherwise
+    # each start a sign-in alongside the page's own. Concurrent sign-ins crossed (PKCE
+    # mismatch, 500 on the page while a favicon's sign-in won), and Homepage's Grafana
+    # iframes re-created a session a second after a sign-out.
     oauth2-auth-noredirect:
       forwardAuth:
         address: 'http://{{ ansible_host }}:{{ oauth2_proxy_port }}/oauth2/auth'

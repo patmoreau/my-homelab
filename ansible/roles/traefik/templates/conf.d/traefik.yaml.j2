@@ -1,9 +1,44 @@
 http:
   routers:
+    # Passkey gate. Until 2026-12 the dashboard and its API were open to anyone who reached
+    # this host. Homepage's widget reads the API on the LAN-only metrics entrypoint instead
+    # (traefik-api-homepage below).
+    # Page visits (Sec-Fetch-Dest: document) may start a Pocket ID sign-in.
+    # Longer rule, so it outranks the router below.
+    traefik-dashboard-signin:
+      rule: "Host(`gateway.moreaulab.ca`) && Header(`Sec-Fetch-Dest`, `document`)"
+      entryPoints:
+        - websecure
+      middlewares:
+        - oauth2-auth@file
+      tls:
+        certResolver: cloudflare
+      service: api@internal
+
+    # Everything else (favicon, scripts, XHR, iframes, non-browser callers) is
+    # checked without starting a sign-in: 401 when there is no session. See auth.yaml.
     traefik-dashboard:
       rule: "Host(`gateway.moreaulab.ca`)"
       entryPoints:
         - websecure
+      middlewares:
+        - oauth2-auth-noredirect@file
       tls:
         certResolver: cloudflare
       service: api@internal
+
+    # Read-only API for Homepage's traefik widget, on the metrics entrypoint (:8082, LAN
+    # only, never routed through the tunnel) and only from lxc-tools, where Homepage runs.
+    traefik-api-homepage:
+      rule: "PathPrefix(`/api`)"
+      entryPoints:
+        - metrics
+      middlewares:
+        - homepage-only
+      service: api@internal
+
+  middlewares:
+    homepage-only:
+      ipAllowList:
+        sourceRange:
+          - "{{ hostvars['lxc-tools']['ansible_host'] }}/32"

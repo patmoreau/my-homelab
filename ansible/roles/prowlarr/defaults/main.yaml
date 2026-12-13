@@ -71,3 +71,8 @@ prowlarr_app_profile_id: 1
 # login form. With the LAN listed, a browser on the LAN is local again whether it goes
 # direct or through Traefik, while anything arriving from outside still has to log in.
 prowlarr_trusted_networks: "192.168.8.0/24"
+
+# The Pocket ID passkey gate on the Traefik router is the login (External = no form of its
+# own). Direct LAN access to the port was already login-free (DisabledForLocalAddresses +
+# TrustedNetworks); the API key requirement on /api is unaffected.
+prowlarr_authentication_method: External

@@ -68,6 +68,11 @@ sonarr_custom_formats:
 # direct or through Traefik, while anything arriving from outside still has to log in.
 sonarr_trusted_networks: "192.168.8.0/24"
 
+# The Pocket ID passkey gate on the Traefik router is the login (External = no form of its
+# own). Direct LAN access to the port was already login-free (DisabledForLocalAddresses +
+# TrustedNetworks); the API key requirement on /api is unaffected.
+sonarr_authentication_method: External
+
 # Folder name carries the provider id, so Jellyfin never has to guess which title this is.
 # Jellyfin parses `[imdbid-tt…]`, `[tmdbid-…]` and `[tvdbid-…]` out of a folder name and
 # matches on it directly instead of falling back to fuzzy title+year matching, which is what

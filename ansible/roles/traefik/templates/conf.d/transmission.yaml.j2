@@ -1,12 +1,39 @@
 http:
   routers:
+    # Passkey gate, then Traefik adds Transmission's own basic-auth credentials, so the
+    # browser never sees a password prompt. Transmission keeps USER/PASS for everything
+    # that reaches it directly (the *arr download clients, Homepage's widget, the RPC check).
+    # Page visits (Sec-Fetch-Dest: document) may start a Pocket ID sign-in.
+    # Longer rule, so it outranks the router below.
+    transmission-signin:
+      rule: "Host(`transmission.moreaulab.ca`) && Header(`Sec-Fetch-Dest`, `document`)"
+      entryPoints:
+        - websecure
+      middlewares:
+        - oauth2-auth@file
+        - transmission-basic-auth
+      tls:
+        certResolver: cloudflare
+      service: transmission
+
+    # Everything else (favicon, scripts, XHR, iframes, non-browser callers) is
+    # checked without starting a sign-in: 401 when there is no session. See auth.yaml.
     transmission:
       rule: "Host(`transmission.moreaulab.ca`)"
       entryPoints:
         - websecure
+      middlewares:
+        - oauth2-auth-noredirect@file
+        - transmission-basic-auth
       tls:
         certResolver: cloudflare
       service: transmission
+
+  middlewares:
+    transmission-basic-auth:
+      headers:
+        customRequestHeaders:
+          Authorization: "Basic {{ (vault_transmission_user ~ ':' ~ vault_transmission_pass) | b64encode }}"
 
   services:
     transmission:

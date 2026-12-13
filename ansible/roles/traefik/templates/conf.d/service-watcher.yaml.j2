@@ -1,9 +1,26 @@
 http:
   routers:
+    # Passkey gate. Homepage's widgets call the LAN port (lxc-media:3000) directly.
+    # Page visits (Sec-Fetch-Dest: document) may start a Pocket ID sign-in.
+    # Longer rule, so it outranks the router below.
+    service-watcher-signin:
+      rule: "Host(`service-watcher.moreaulab.ca`) && Header(`Sec-Fetch-Dest`, `document`)"
+      entryPoints:
+        - websecure
+      middlewares:
+        - oauth2-auth@file
+      tls:
+        certResolver: cloudflare
+      service: service-watcher
+
+    # Everything else (favicon, scripts, XHR, iframes, non-browser callers) is
+    # checked without starting a sign-in: 401 when there is no session. See auth.yaml.
     service-watcher:
       rule: "Host(`service-watcher.moreaulab.ca`)"
       entryPoints:
         - websecure
+      middlewares:
+        - oauth2-auth-noredirect@file
       tls:
         certResolver: cloudflare
       service: service-watcher

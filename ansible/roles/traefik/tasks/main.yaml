@@ -29,7 +29,9 @@
   ansible.builtin.template:
     src: 'conf.d/{{ item }}.j2'
     dest: '{{ docker_compose_dir }}/traefik/conf.d/{{ item }}'
-    mode: '0644'
+    # 0600: transmission.yaml carries Transmission's basic-auth credentials (injected
+    # after the passkey gate). Traefik runs as root in the container, so it still reads them.
+    mode: '0600'
   loop: '{{ traefik_conf_files }}'
 
 - name: Find conf.d files present on the host

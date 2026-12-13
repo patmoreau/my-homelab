@@ -178,7 +178,8 @@
         proxmoxType: lxc
         widget:
           type: transmission
-          url: https://transmission.moreaulab.ca
+          # LAN port, not Traefik: transmission.moreaulab.ca is behind the passkey gate.
+          url: http://192.168.8.41:9091
           rpcUrl: /transmission/
           username: {{HOMEPAGE_VAR_TRANSMISSION_USERNAME}}
           password: {{HOMEPAGE_VAR_TRANSMISSION_PASSWORD}}
@@ -234,7 +235,9 @@
         proxmoxType: lxc
         widget:
           type: traefik
-          url: https://gateway.moreaulab.ca
+          # The API on Traefik's LAN-only metrics entrypoint, allowed for lxc-tools only;
+          # gateway.moreaulab.ca is behind the passkey gate.
+          url: http://192.168.8.40:8082
 
     - Pocket ID:
         icon: pocket-id.png
@@ -270,7 +273,8 @@
         proxmoxType: lxc
         widget:
           type: customapi
-          url: https://service-watcher.moreaulab.ca/api/qnap
+          # LAN port: service-watcher.moreaulab.ca is behind the passkey gate.
+          url: http://192.168.8.41:3000/api/qnap
           mappings:
             - field: Status
               label: Status
@@ -295,7 +299,8 @@
         description: Failing service probes
         widget:
           type: prometheusmetric
-          url: https://prometheus.moreaulab.ca
+          # LAN port: prometheus.moreaulab.ca is behind the passkey gate.
+          url: http://192.168.8.43:9090
           refreshInterval: 30000
           metrics:
             - label: Down
@@ -330,7 +335,8 @@
         proxmoxType: lxc
         widget:
           type: prometheus
-          url: https://prometheus.moreaulab.ca
+          # LAN port: prometheus.moreaulab.ca is behind the passkey gate.
+          url: http://192.168.8.43:9090
           fields: ['targets_up', 'targets_down', 'alerts_total']
 
     - Umami:

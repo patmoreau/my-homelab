@@ -1,11 +1,25 @@
 http:
   routers:
+    # Page visits (Sec-Fetch-Dest: document) may start a Pocket ID sign-in.
+    # Longer rule, so it outranks the router below.
+    homepage-signin:
+      rule: "Host(`home.moreaulab.ca`) && Header(`Sec-Fetch-Dest`, `document`)"
+      entryPoints:
+        - websecure
+      middlewares:
+        - oauth2-auth@file
+      tls:
+        certResolver: cloudflare
+      service: homepage
+
+    # Everything else (favicon, scripts, XHR, iframes, non-browser callers) is
+    # checked without starting a sign-in: 401 when there is no session. See auth.yaml.
     homepage:
       rule: "Host(`home.moreaulab.ca`)"
       entryPoints:
         - websecure
       middlewares:
-        - oauth2-auth@file
+        - oauth2-auth-noredirect@file
       tls:
         certResolver: cloudflare
       service: homepage

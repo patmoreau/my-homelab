@@ -150,6 +150,10 @@ like `AllowedHosts`) makes each app believe the forwarded address, so a LAN brow
 local again whether it goes direct or through Traefik, while anything arriving from
 outside the LAN still has to log in.
 
+Since 2026-12 the UI login is off entirely (`AuthenticationMethod=External`): the Pocket ID
+passkey gate on each Traefik router is the login (see *Passkey SSO*). TrustedNetworks stays;
+it is what keeps direct LAN access to the ports login-free as before.
+
 ## Transmission bandwidth limits
 
 The line is 400/50 Mbps and torrents are capped well under it, because what saturates a
@@ -805,7 +809,8 @@ moreaulab.ca tunnel hostnames cannot be checked from inside the house this way.
 The `umami` role on `lxc-essere` serves cookieless analytics at
 `https://analytics.moreaulab.ca` — visitors, countries, referrers, and top pages for
 essere.ca. No consent banner is required because it sets no cookies and stores no
-personal data.
+personal data. The dashboard sits behind the Pocket ID passkey gate (then Umami's own login,
+which it cannot drop); `/script.js` and `/api/send` stay public so the tracker works.
 
 It reuses the existing essere Postgres rather than running a second database: the role
 creates a `umami` database in the `essere_postgres` container with the same superuser, and
@@ -916,9 +921,21 @@ router behind that answers `502` forever.
 
 The `oauth2-proxy` role runs on `lxc-gateway` alongside Traefik and is the login for
 `*.moreaulab.ca`. It signs in against [Pocket ID](#pocket-id-lxc-gateway) (passkeys only);
-until 2026-12 it used an Auth0 tenant. **Currently applied to `home.moreaulab.ca`, `grafana.moreaulab.ca` and
-`matter.moreaulab.ca`** — gating a further service is one line (`middlewares: [oauth2-auth@file]`) on its
-router in `conf.d/`.
+until 2026-12 it used an Auth0 tenant. **Currently applied to** `home`, `grafana`, `matter`,
+`radarr`, `sonarr`, `prowlarr`, `transmission`, `prometheus`, `gateway` (Traefik dashboard),
+`service-watcher` and `analytics` (Umami) `.moreaulab.ca` — gating a further service means
+the two routers described below (copy `homepage.yaml.j2`). Apps that sign in with
+OIDC themselves (Immich, Mealie, Karakeep, …) are not gated here; they talk to Pocket ID directly.
+
+Behind the gate, the apps' own logins are switched off or answered for you:
+
+| App | Its own login |
+| --- | ------------- |
+| Radarr, Sonarr, Prowlarr | `AuthenticationMethod=External` (`<app>_authentication_method`, patched into `config.xml`) |
+| Transmission | Kept for direct callers; the router's `transmission-basic-auth` middleware sends the credentials after the passkey check, so the browser never prompts. `conf.d/` is `0600` because of it |
+| Matter Hub | Removed; IP whitelist (see its section) |
+| Umami | Kept — no OIDC and no header auth in Umami OSS, so its login follows the passkey |
+| Prometheus, Traefik dashboard, service-watcher, Homepage | None of their own |
 
 Flow: Traefik's `oauth2-auth@file` chain calls oauth2-proxy over `forwardAuth`; an
 unauthenticated request gets a `401`, which the `oauth2-signin` errors middleware turns
@@ -957,13 +974,14 @@ with small header buffers hits this, so keep the session out of the cookie.
 > URL reopened from history (`/oauth2/callback?code=…`) always fails: codes are single-use.
 > Open `https://home.moreaulab.ca` instead.
 >
-> Grafana requests from an iframe (`Sec-Fetch-Dest: iframe`, the panels Homepage embeds)
-> go through the `grafana-embed` router and `oauth2-auth-noredirect`, which checks the
-> session at `/oauth2/auth` and answers a bare `401` instead of starting a sign-in. While
-> Pocket ID's sign-out page waited for confirmation, an open Homepage tab's panels used to
-> sign back in silently (the Pocket ID session was still alive), undoing the sign-out a
-> second later. Panels never need to sign in themselves: Homepage is gated, so they load
-> after its sign-in. After a sign-out they show 401 until Homepage is reloaded.
+> **Only page visits start a sign-in.** Each gated host has two routers: `<app>-signin`
+> (`Sec-Fetch-Dest: document`) uses `oauth2-auth`; `<app>` (everything else: favicon,
+> scripts, XHR, iframes, non-browser callers) uses `oauth2-auth-noredirect`, which checks
+> the session at `/oauth2/auth` and answers a bare `401` when there is none. Without the
+> split, a page loaded with no session started several sign-ins at once (the page, its
+> favicon, Homepage's Grafana iframes); they crossed, so the page got a 500 (PKCE mismatch)
+> while the favicon's sign-in won, and an open Homepage tab re-created a session a second
+> after a sign-out. Embedded panels show 401 after a sign-out until Homepage is reloaded.
 
 ### Session lifetime
 
@@ -991,6 +1009,10 @@ Anything that calls a gated service **without a browser** has to route around th
 | ------ | --- |
 | Homepage's `grafana` widget | Points at `http://192.168.8.43:3000`, bypassing Traefik |
 | Homepage `siteMonitor`, blackbox probe | Use `https://grafana.moreaulab.ca/api/health` — the one path exempted by the `grafana-health` router |
+| Homepage's Radarr / Sonarr / Prowlarr widgets | `/api` and `/feed` are exempt (`<app>-open` routers); the app still demands its API key there |
+| Homepage's Transmission, Prometheus, service-watcher widgets | LAN ports on `lxc-media` / `lxc-monitoring`, bypassing Traefik |
+| Homepage's Traefik widget | `http://192.168.8.40:8082/api` — `traefik-api-homepage` router on the LAN-only metrics entrypoint, `ipAllowList` = lxc-tools |
+| essere.ca visitors (Umami tracker) | `/script.js` and `/api/send` are exempt (`umami-open` router) |
 
 Pocket ID client settings (Administration → Clients, name `Moreau Lab` — the name shown on the sign-in page and My apps):
 

@@ -1,9 +1,38 @@
 http:
   routers:
+    # API and calendar feeds stay outside the passkey gate: Radarr itself requires the API
+    # key on them (X-Api-Key / ?apikey=), and the Homepage widget calls /api server-side
+    # with no browser cookie. Explicit priority: it must beat the gated router below.
+    radarr-open:
+      rule: "Host(`radarr.moreaulab.ca`) && (PathPrefix(`/api`) || PathPrefix(`/feed`))"
+      priority: 100
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: cloudflare
+      service: radarr
+
+    # UI behind the Pocket ID passkey gate; AuthenticationMethod=External, so no second login.
+    # Page visits (Sec-Fetch-Dest: document) may start a Pocket ID sign-in.
+    # Longer rule, so it outranks the router below.
+    radarr-signin:
+      rule: "Host(`radarr.moreaulab.ca`) && Header(`Sec-Fetch-Dest`, `document`)"
+      entryPoints:
+        - websecure
+      middlewares:
+        - oauth2-auth@file
+      tls:
+        certResolver: cloudflare
+      service: radarr
+
+    # Everything else (favicon, scripts, XHR, iframes, non-browser callers) is
+    # checked without starting a sign-in: 401 when there is no session. See auth.yaml.
     radarr:
       rule: "Host(`radarr.moreaulab.ca`)"
       entryPoints:
         - websecure
+      middlewares:
+        - oauth2-auth-noredirect@file
       tls:
         certResolver: cloudflare
       service: radarr

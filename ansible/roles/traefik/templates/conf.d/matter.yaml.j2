@@ -2,12 +2,26 @@ http:
   routers:
     # Matter Hub web UI (config, pairing, diagnostics). Controllers pair over Matter
     # directly on the LAN, not through this router, so the SSO gate only affects the UI.
+    # Page visits (Sec-Fetch-Dest: document) may start a Pocket ID sign-in.
+    # Longer rule, so it outranks the router below.
+    matter-signin:
+      rule: "Host(`matter.moreaulab.ca`) && Header(`Sec-Fetch-Dest`, `document`)"
+      entryPoints:
+        - websecure
+      middlewares:
+        - oauth2-auth@file
+      tls:
+        certResolver: cloudflare
+      service: matter
+
+    # Everything else (favicon, scripts, XHR, iframes, non-browser callers) is
+    # checked without starting a sign-in: 401 when there is no session. See auth.yaml.
     matter:
       rule: "Host(`matter.moreaulab.ca`)"
       entryPoints:
         - websecure
       middlewares:
-        - oauth2-auth@file
+        - oauth2-auth-noredirect@file
       tls:
         certResolver: cloudflare
       service: matter

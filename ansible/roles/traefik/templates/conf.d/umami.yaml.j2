@@ -1,9 +1,37 @@
 http:
   routers:
+    # The tracker must stay public: essere.ca visitors load /script.js and post events to
+    # /api/send with no SSO cookie. Everything else (the dashboard and its API) is gated.
+    umami-open:
+      rule: "Host(`analytics.moreaulab.ca`) && (Path(`/script.js`) || Path(`/api/send`))"
+      priority: 100
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: cloudflare
+      service: umami
+
+    # Dashboard behind the passkey gate; Umami keeps its own login (it has no OIDC).
+    # Page visits (Sec-Fetch-Dest: document) may start a Pocket ID sign-in.
+    # Longer rule, so it outranks the router below.
+    umami-signin:
+      rule: "Host(`analytics.moreaulab.ca`) && Header(`Sec-Fetch-Dest`, `document`)"
+      entryPoints:
+        - websecure
+      middlewares:
+        - oauth2-auth@file
+      tls:
+        certResolver: cloudflare
+      service: umami
+
+    # Everything else (favicon, scripts, XHR, iframes, non-browser callers) is
+    # checked without starting a sign-in: 401 when there is no session. See auth.yaml.
     umami:
       rule: "Host(`analytics.moreaulab.ca`)"
       entryPoints:
         - websecure
+      middlewares:
+        - oauth2-auth-noredirect@file
       tls:
         certResolver: cloudflare
       service: umami

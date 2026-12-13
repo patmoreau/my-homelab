@@ -1,4 +1,5 @@
 ---
 # Where `custom.js` reads the open PR, Renovate PR and approval counts for the header pill
 # and tab title. Served by service-watcher, which polls GitHub.
-homepage_renovate_status_url: 'https://service-watcher.moreaulab.ca/api/renovate'
+# LAN port: service-watcher.moreaulab.ca is behind the passkey gate.
+homepage_renovate_status_url: 'http://192.168.8.41:3000/api/renovate'
