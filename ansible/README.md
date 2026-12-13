@@ -620,6 +620,8 @@ These must be populated to deploy all services:
 | `vault_karakeep_meili_master_key`       | karakeep                             | 64-char hex (`openssl rand -hex 32`). `MEILI_MASTER_KEY`, shared by Karakeep and its Meilisearch |
 | `vault_karakeep_nextauth_secret`        | karakeep                             | 64-char hex (`openssl rand -hex 32`). `NEXTAUTH_SECRET`, signs sessions — changing it logs everyone out |
 | `vault_mail_api_key`                    | essere, penpot                       | Resend API key. Used as the SMTP password (`smtp.resend.com`) by essere and penpot                       |
+| `vault_mealie_oidc_client_id`           | mealie                               | Client ID of the `Mealie` client in Pocket ID |
+| `vault_mealie_oidc_client_secret`       | mealie                               | Its client secret |
 | `vault_penpot_postgres_password`        | penpot                               | Penpot PostgreSQL password (`POSTGRES_PASSWORD` and `PENPOT_DATABASE_PASSWORD`)                          |
 | `vault_penpot_secret_key`               | penpot                               | `PENPOT_SECRET_KEY`. Derives session and invitation keys. Keep it stable once users exist                |
 | `vault_pocket_id_encryption_key`        | pocket-id                            | `ENCRYPTION_KEY` (`openssl rand -hex 32`). Encrypts Pocket ID's signing keys at rest in its data dir. Keep it stable: a new key cannot read the old keys, which invalidates every OIDC client. Not in the PBS archive, so the vault is its only copy |
@@ -1101,6 +1103,7 @@ registration stays off, so a sign-in can never create a second, empty account.
 | App | Configured in | Callback URLs | Break-glass |
 | --- | ------------- | ------------- | ----------- |
 | Immich | Admin → Settings → OAuth Authentication (issuer `https://id.moreaulab.ca`, scope `openid email profile`, auto register off); account linked from Account Settings → OAuth | `https://photos.moreaulab.ca/auth/login`, `https://photos.moreaulab.ca/user-settings`, `app.immich:///oauth-callback` (mobile) | `podman exec immich_server immich-admin enable-password-login` on lxc-immich |
+| Mealie | `mealie.env.j2` (`OIDC_*`, secret in the vault); `FORWARDED_ALLOW_IPS` = lxc-gateway so the redirect URI is https. Existing account matched by email; `OIDC_REQUIRES_EMAIL_VERIFICATION=false` because Pocket ID never verifies emails, `OIDC_USER_GROUP=homelab_admins` | `https://recipes.moreaulab.ca/login` | Password login still enabled |
 
 ## Karakeep (lxc-karakeep)
 
