@@ -283,7 +283,7 @@
 
 
 - Observability:
-    # Grafana sits behind Auth0 SSO. Homepage calls its widget server-side, with no
+    # Grafana sits behind the Pocket ID SSO. Homepage calls its widget server-side, with no
     # browser cookie, so the widget talks straight to lxc-monitoring, bypassing Traefik.
     # Tiles with `container:` get their status dot and stats from docker.yaml (socket-proxy
     # on each LXC); only the non-container tiles keep a siteMonitor.

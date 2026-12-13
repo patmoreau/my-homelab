@@ -2,13 +2,27 @@ http:
   routers:
     # Unauthenticated health endpoint, carved out of the SSO'd router below. Grafana
     # answers /api/health without a session, and both the blackbox probe and Homepage's
-    # siteMonitor call it from outside the browser, where no Auth0 cookie exists.
+    # siteMonitor call it from outside the browser, where no SSO cookie exists.
     # Explicit priority: default priority is rule length, and this rule must win.
     grafana-health:
       rule: "Host(`grafana.moreaulab.ca`) && Path(`/api/health`)"
       priority: 100
       entryPoints:
         - websecure
+      tls:
+        certResolver: cloudflare
+      service: grafana
+
+    # Panels embedded in Homepage: authenticate, but never start a sign-in from an iframe
+    # (see oauth2-auth-noredirect in auth.yaml). Browsers send Sec-Fetch-Dest: iframe for
+    # frame loads; top-level visits carry `document` and fall through to the router below.
+    grafana-embed:
+      rule: "Host(`grafana.moreaulab.ca`) && Header(`Sec-Fetch-Dest`, `iframe`)"
+      priority: 90
+      entryPoints:
+        - websecure
+      middlewares:
+        - oauth2-auth-noredirect@file
       tls:
         certResolver: cloudflare
       service: grafana

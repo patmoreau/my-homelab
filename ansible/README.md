@@ -623,7 +623,7 @@ These must be populated to deploy all services:
 | `vault_pocket_id_encryption_key`        | pocket-id                            | `ENCRYPTION_KEY` (`openssl rand -hex 32`). Encrypts Pocket ID's signing keys at rest in its data dir. Keep it stable: a new key cannot read the old keys, which invalidates every OIDC client. Not in the PBS archive, so the vault is its only copy |
 | `vault_nut_admin_password`              | nut_server                           | NUT `upsmon` primary password — local monitor that shuts the Proxmox host down on low battery            |
 | `vault_nut_monitor_password`            | nut_server                           | NUT `homeassistant` read-only password — used by the Home Assistant NUT integration                      |
-| `vault_oauth2_proxy_client_id`          | oauth2-proxy                         | Client ID of the Auth0 *Regular Web Application* fronting the homelab                                     |
+| `vault_oauth2_proxy_client_id`          | oauth2-proxy                         | Client ID of the `Moreau Lab` client (used by oauth2-proxy) in Pocket ID (Administration → Clients); also used by grafana for sign-out |
 | `vault_oauth2_proxy_client_secret`      | oauth2-proxy                         | Its client secret                                                                                         |
 | `vault_oauth2_proxy_cookie_secret`      | oauth2-proxy                         | Session cookie encryption key (`openssl rand -base64 32 \| tr -- '+/' '-_'`); rotating it logs everyone out |
 | `vault_umami_app_secret`                | umami                                | Umami session/JWT signing secret (`openssl rand -hex 32`); rotating it logs every Umami user out          |
@@ -914,16 +914,17 @@ Retiring a service therefore means two edits: delete its template and drop its e
 `traefik_conf_files`. Without the delete step, a decommissioned service leaves a stale
 router behind that answers `502` forever.
 
-### Auth0 SSO (`oauth2-proxy`)
+### Passkey SSO (`oauth2-proxy` + Pocket ID)
 
 The `oauth2-proxy` role runs on `lxc-gateway` alongside Traefik and is the login for
-`*.moreaulab.ca`. **Currently applied to `home.moreaulab.ca`, `grafana.moreaulab.ca` and
+`*.moreaulab.ca`. It signs in against [Pocket ID](#pocket-id-lxc-gateway) (passkeys only);
+until 2026-12 it used an Auth0 tenant. **Currently applied to `home.moreaulab.ca`, `grafana.moreaulab.ca` and
 `matter.moreaulab.ca`** — gating a further service is one line (`middlewares: [oauth2-auth@file]`) on its
 router in `conf.d/`.
 
 Flow: Traefik's `oauth2-auth@file` chain calls oauth2-proxy over `forwardAuth`; an
 unauthenticated request gets a `401`, which the `oauth2-signin` errors middleware turns
-into a redirect to Auth0. On return, oauth2-proxy sets a session cookie for the whole
+into a redirect to Pocket ID. On return, oauth2-proxy sets a session cookie for the whole
 `.moreaulab.ca` site, so one login covers every gated subdomain — including the Grafana
 iframes Homepage embeds, which are same-site and therefore carry the `SameSite=lax`
 cookie. Grafana then reads the identity from `X-Auth-Request-Email` (`GF_AUTH_PROXY_*`)
@@ -931,7 +932,7 @@ instead of prompting for its own login.
 
 Sessions are held server-side in a loopback-only Valkey container
 (`oauth2-proxy-session-store`, `oauth2_proxy_session_store_port`), so the cookie carries
-a short ticket instead of the Auth0 tokens. With the cookie store it held the ID and
+a short ticket instead of the OIDC tokens. With the cookie store it held the ID and
 refresh tokens, grew past 4 KB and split across `_oauth2_proxy_0/_1`, and — being scoped
 to the whole site — the browser sent those kilobytes to *every* `*.moreaulab.ca` host,
 gated or not. `router.moreaulab.ca` answered `400 Request Header Or Cookie Too Large`,
@@ -940,32 +941,51 @@ worked, since the cookie is scoped by name. Any host on the domain that runs a s
 with small header buffers hits this, so keep the session out of the cookie.
 
 > The store is deliberately not persisted (`--save "" --appendonly no`). Restarting it
-> drops live sessions, which the browser resolves with a silent Auth0 redirect because
-> the tenant session still stands — no password prompt, nothing to back up.
+> drops live sessions, which the browser resolves with a silent Pocket ID redirect because
+> its own session still stands — no passkey prompt, nothing to back up.
 
 > `GF_AUTH_PROXY_WHITELIST` is a security control, not a tidiness setting. Grafana also
 > listens on `192.168.8.43:3000` on the LAN, where anyone can set `X-Auth-Request-Email`
 > by hand; the whitelist restricts header trust to `lxc-gateway`. Never enable
 > `GF_AUTH_PROXY_ENABLED` without it. The Grafana admin login stays enabled as
-> break-glass, and `oauth2_proxy_allowed_emails` (role defaults) is the authorisation
-> list — Auth0 authenticates, that file decides who is let in.
+> break-glass. Authorisation is `oauth2_proxy_allowed_groups` (role defaults,
+> `homelab_admins`), checked by oauth2-proxy against the `groups` claim; the Pocket ID
+> client admits only that group as well. The earlier email allowlist never restricted
+> anything: oauth2-proxy ORs `EMAIL_DOMAINS=*` with the emails file, so every account passed.
+>
+> A page that fires several unauthenticated requests at once starts several sign-ins.
+> `OAUTH2_PROXY_CSRF_PER_REQUEST=true` gives each its own CSRF/PKCE cookie; with the
+> shared cookie the losing callbacks failed with a 500 (PKCE mismatch) or 403. A callback
+> URL reopened from history (`/oauth2/callback?code=…`) always fails: codes are single-use.
+> Open `https://home.moreaulab.ca` instead.
+>
+> Grafana requests from an iframe (`Sec-Fetch-Dest: iframe`, the panels Homepage embeds)
+> go through the `grafana-embed` router and `oauth2-auth-noredirect`, which checks the
+> session at `/oauth2/auth` and answers a bare `401` instead of starting a sign-in. While
+> Pocket ID's sign-out page waited for confirmation, an open Homepage tab's panels used to
+> sign back in silently (the Pocket ID session was still alive), undoing the sign-out a
+> second later. Panels never need to sign in themselves: Homepage is gated, so they load
+> after its sign-in. After a sign-out they show 401 until Homepage is reloaded.
 
 ### Session lifetime
 
-Sliding, not fixed. `oauth2_proxy_cookie_refresh` (1 h) revalidates against Auth0 and
+Sliding, not fixed. `oauth2_proxy_cookie_refresh` (1 h) revalidates against Pocket ID and
 re-issues the cookie with a fresh `oauth2_proxy_cookie_expire` (24 h), so `_expire` acts
 as an **idle** timeout: an active browser stays logged in indefinitely, an untouched one
 is out after a day. The hourly revalidation is also the revocation path — disabling the
-user in Auth0 ends live sessions within the hour instead of whenever the cookie lapses.
+user in Pocket ID ends live sessions within the hour instead of whenever the cookie lapses.
 
-This depends on Auth0 actually returning a refresh token: `offline_access` is in
-`oauth2_proxy_scope` **and** the Auth0 application must have the *Refresh Token* grant
-enabled (Application → Advanced Settings → Grant Types). Miss the grant and the scope is
-accepted with no token issued, which turns `_refresh` into a forced re-login every hour.
+This depends on Pocket ID returning a refresh token, which it does for the
+`offline_access` scope in `oauth2_proxy_scope`. Without one, `_refresh` turns into a forced
+re-login every hour.
 
 Signing out of Grafana walks the whole chain — Grafana session, then the oauth2-proxy
-cookie, then the Auth0 tenant session — via `GF_AUTH_SIGNOUT_REDIRECT_URL`. Skipping the
-last hop would leave Auth0 logged in and make the next sign-in silent.
+cookie, then the Pocket ID session (its `/logout` page) — via `GF_AUTH_SIGNOUT_REDIRECT_URL`.
+Skipping the last hop would leave Pocket ID signed in and make the next sign-in silent.
+Pocket ID cannot send you back to Home afterwards: OIDC end-session only redirects to the
+app when given the user's ID token (`id_token_hint`), which oauth2-proxy cannot add to a
+static URL. Signing back in lands on Pocket ID's My apps page; the client's Launch URL
+makes Home one click from there.
 
 Anything that calls a gated service **without a browser** has to route around the login:
 
@@ -974,17 +994,18 @@ Anything that calls a gated service **without a browser** has to route around th
 | Homepage's `grafana` widget | Points at `http://192.168.8.43:3000`, bypassing Traefik |
 | Homepage `siteMonitor`, blackbox probe | Use `https://grafana.moreaulab.ca/api/health` — the one path exempted by the `grafana-health` router |
 
-Auth0 application settings (Regular Web Application, separate from Holefeeder's):
+Pocket ID client settings (Administration → Clients, name `Moreau Lab` — the name shown on the sign-in page and My apps):
 
 | Field | Value |
 | ----- | ----- |
-| Allowed Callback URLs | `https://auth.moreaulab.ca/oauth2/callback` |
-| Allowed Logout URLs | `https://home.moreaulab.ca` |
-| Sign-ups | Disabled on the database connection |
+| Callback URLs | `https://auth.moreaulab.ca/oauth2/callback` |
+| Launch URL | `https://home.moreaulab.ca` (the My apps tile you land on after signing back in) |
+| Public client | Off (confidential: client secret + PKCE S256) |
+| Allowed user groups | `homelab-admins` (display name; its name is `homelab_admins`) |
 
 `auth.moreaulab.ca` needs a Cloudflare DNS record and a tunnel ingress hostname like every
 other service; its own router is deliberately **not** authenticated, since that is where
-the Auth0 callback lands.
+the Pocket ID callback lands.
 
 ### Entrypoints
 
@@ -1022,8 +1043,8 @@ LuCI on `:8443` does not check the Host and keeps the default.
 
 `pocket-id` runs `ghcr.io/pocket-id/pocket-id` as a single Quadlet unit on host networking
 (`:1411`, same reason as oauth2-proxy), served at `https://id.moreaulab.ca`. It is a
-passkey-only OIDC provider: the goal is to replace Auth0 behind oauth2-proxy and then sign
-in to every app that speaks OIDC with a passkey, so no homelab login needs a password.
+passkey-only OIDC provider: oauth2-proxy signs in against it (it replaced Auth0 there), and
+every app that speaks OIDC is to follow, so no homelab login needs a password.
 
 - **No `oauth2-auth`** on its router: it is the identity provider, so gating it behind
   oauth2-proxy would loop, and OIDC clients call its token and userinfo endpoints without a
@@ -1427,7 +1448,7 @@ or Supervised, and this HA runs as a plain container, so the add-on cannot be in
   The probe uses `/api/health/ready`, which skips the login.
 - Image pinned in the `.container` template (`2.1.0` now). Renovate bumps it through the `.container` template.
 - mDNS is pinned to `eth0` (main LAN) so the IoT VLAN interface is not advertised.
-- Web UI at `https://matter.moreaulab.ca` (Traefik `conf.d/matter.yaml`, behind Auth0 SSO), also
+- Web UI at `https://matter.moreaulab.ca` (Traefik `conf.d/matter.yaml`, behind Pocket ID SSO), also
   `http://lxc-homeassistant:8482` on the LAN. Pairing: scan the Matter QR code from the bridge
   page in Google Home or Alexa. Alexa only pairs on UDP `5540`.
 - Paired fabrics live in `/data/matter-hub` on the LXC.

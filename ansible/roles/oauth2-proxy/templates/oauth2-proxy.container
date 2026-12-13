@@ -1,5 +1,5 @@
 [Unit]
-Description=OAuth2 Proxy (Auth0 SSO for *.moreaulab.ca)
+Description=OAuth2 Proxy (Pocket ID passkey SSO for *.moreaulab.ca)
 Before=traefik.service
 # Sessions live in the store, so a proxy that starts first has nowhere to read or write
 # them and answers the forwardAuth probe with a 500 until the pool recovers.
@@ -16,7 +16,6 @@ NoNewPrivileges=true
 # port-DNAT rule nor the leaked-netns ARP hijack can take it down.
 Network=host
 EnvironmentFile=/opt/docker/oauth2-proxy/oauth2-proxy.env
-Volume=/opt/docker/oauth2-proxy/authenticated-emails:/etc/oauth2-proxy/authenticated-emails:ro
 
 [Service]
 Restart=always

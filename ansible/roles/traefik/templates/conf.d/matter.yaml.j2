@@ -1,7 +1,7 @@
 http:
   routers:
     # Matter Hub web UI (config, pairing, diagnostics). Controllers pair over Matter
-    # directly on the LAN, not through this router, so the Auth0 gate only affects the UI.
+    # directly on the LAN, not through this router, so the SSO gate only affects the UI.
     matter:
       rule: "Host(`matter.moreaulab.ca`)"
       entryPoints:

@@ -38,7 +38,6 @@
     state: >-
       {{ 'restarted'
          if (oauth2_proxy_quadlet.changed or oauth2_proxy_env.changed
-             or oauth2_proxy_emails.changed
              or oauth2_proxy_session_store_quadlet.changed)
          else 'started' }}
     daemon_reload: true

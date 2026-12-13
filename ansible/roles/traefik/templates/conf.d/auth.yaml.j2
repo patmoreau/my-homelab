@@ -1,8 +1,8 @@
-# Auth0 SSO front door. `oauth2-auth@file` is the middleware to hang on any router that
-# should require a login; it is applied to homepage and grafana today.
+# Pocket ID SSO front door (via oauth2-proxy). `oauth2-auth@file` is the middleware to hang
+# on any router that should require a login; it is applied to homepage, grafana and matter.
 http:
   routers:
-    # The proxy's own hostname must stay unauthenticated — it is where the Auth0
+    # The proxy's own hostname must stay unauthenticated — it is where the Pocket ID
     # redirect lands (/oauth2/callback) and where sign-in starts.
     oauth2-proxy:
       rule: "Host(`{{ oauth2_proxy_domain }}`)"
@@ -16,13 +16,28 @@ http:
     # Address is the proxy root, NOT /oauth2/auth. /oauth2/auth is the nginx-style
     # endpoint that answers a bare 401, which Traefik hands to the browser as a 401 page
     # showing the redirect as a clickable link instead of following it. The root path
-    # returns 302-to-Auth0 when unauthenticated and 202 (static upstream) when it is,
+    # returns 302-to-Pocket-ID when unauthenticated and 202 (static upstream) when it is,
     # and forwardAuth passes any non-2xx response through verbatim — Location header and
     # CSRF cookie included — so the browser redirects on its own. The return URL is built
     # from the X-Forwarded-* headers Traefik sends, which is why REVERSE_PROXY=true.
     oauth2-auth:
       forwardAuth:
         address: 'http://{{ ansible_host }}:{{ oauth2_proxy_port }}/'
+        trustForwardHeader: true
+        authResponseHeaders:
+          - X-Auth-Request-User
+          - X-Auth-Request-Email
+          - X-Auth-Request-Preferred-Username
+
+    # Same check, but never starts a sign-in: /oauth2/auth answers a bare 401 instead of
+    # the 302 to Pocket ID. For iframe requests (the Grafana panels Homepage embeds). If
+    # those could sign in, an open Homepage tab silently re-created the session a second
+    # after a sign-out (Pocket ID still had you signed in), and six panels signing in at
+    # once made five fail with a PKCE mismatch (Pocket ID honours one of them). Homepage
+    # itself is behind oauth2-auth, so its panels only load once the cookie exists.
+    oauth2-auth-noredirect:
+      forwardAuth:
+        address: 'http://{{ ansible_host }}:{{ oauth2_proxy_port }}/oauth2/auth'
         trustForwardHeader: true
         authResponseHeaders:
           - X-Auth-Request-User
