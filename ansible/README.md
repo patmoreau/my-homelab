@@ -596,6 +596,7 @@ These must be populated to deploy all services:
 | `vault_transmission_pass`               | transmission                         |                                                                                                           |
 | `vault_yubiko_client_id`                | vaultwarden                          | YubiKey OTP client ID                                                                                     |
 | `vault_yubiko_secret_key`               | vaultwarden                          | YubiKey OTP secret                                                                                        |
+| `vault_homelab_mail_api_key`            | penpot, pocket-id                    | Resend API key with sending access for `moreaulab.ca` (SMTP password, `smtp.resend.com`). Separate from essere's key, which is limited to `essere.ca` |
 | `vault_homepage_mcp_token`              | homepage                             | 64-char hex (`openssl rand -hex 32`). Bearer token for Homepage's read-only MCP endpoint; it can read every widget credential in the config, so treat it as high-value |
 | `vault_immich_db_username`              | immich                               | PostgreSQL username                                                                                       |
 | `vault_immich_db_password`              | immich                               | PostgreSQL password                                                                                       |
@@ -621,9 +622,11 @@ These must be populated to deploy all services:
 | `vault_karakeep_nextauth_secret`        | karakeep                             | 64-char hex (`openssl rand -hex 32`). `NEXTAUTH_SECRET`, signs sessions — changing it logs everyone out |
 | `vault_karakeep_oauth_client_id`        | karakeep                             | Client ID of the `Karakeep` client in Pocket ID |
 | `vault_karakeep_oauth_client_secret`    | karakeep                             | Its client secret |
-| `vault_mail_api_key`                    | essere, penpot                       | Resend API key. Used as the SMTP password (`smtp.resend.com`) by essere and penpot                       |
+| `vault_mail_api_key`                    | essere                               | Resend API key, sending access for `essere.ca` only. SMTP password (`smtp.resend.com`) for essere |
 | `vault_mealie_oidc_client_id`           | mealie                               | Client ID of the `Mealie` client in Pocket ID |
 | `vault_mealie_oidc_client_secret`       | mealie                               | Its client secret |
+| `vault_penpot_oidc_client_id`           | penpot                               | Client ID of the `Penpot` client in Pocket ID |
+| `vault_penpot_oidc_client_secret`       | penpot                               | Its client secret |
 | `vault_penpot_postgres_password`        | penpot                               | Penpot PostgreSQL password (`POSTGRES_PASSWORD` and `PENPOT_DATABASE_PASSWORD`)                          |
 | `vault_penpot_secret_key`               | penpot                               | `PENPOT_SECRET_KEY`. Derives session and invitation keys. Keep it stable once users exist                |
 | `vault_pocket_id_encryption_key`        | pocket-id                            | `ENCRYPTION_KEY` (`openssl rand -hex 32`). Encrypts Pocket ID's signing keys at rest in its data dir. Keep it stable: a new key cannot read the old keys, which invalidates every OIDC client. Not in the PBS archive, so the vault is its only copy |
@@ -1087,6 +1090,13 @@ every app that speaks OIDC is to follow, so no homelab login needs a password.
   major upgrade migrates the DB one way (it downloads an upgrade tool from GitHub on first
   start). Before a major bump, run `pbs-backup.service` and keep a copy of `data/`; rollback is
   restore-only. The v2.5.0 install was upgraded this way on 2026-12-12.
+- **Mail + email verification:** sends through Resend (`vault_homelab_mail_api_key`, from
+  `id@moreaulab.ca`), set by env so the UI fields are locked. `EMAIL_VERIFICATION=optional`
+  lets a user verify from an emailed link without blocking anyone; `EMAILS_VERIFIED=true`
+  marks addresses an admin sets as verified. Some apps (Penpot) link an existing account only
+  when `email_verified=true`. Note: on the admin Users page, the form's own (hidden while
+  verification is disabled) verified checkbox overrides that, so change your own email from
+  your account page instead.
 - **Sizing:** lxc-gateway was raised from 512 MB to 1 GB for it (`terraform/lxc-gateway.tf`).
 
 First run: open `https://id.moreaulab.ca/setup` and register the admin passkey straight
@@ -1107,6 +1117,7 @@ registration stays off, so a sign-in can never create a second, empty account.
 | Immich | Admin → Settings → OAuth Authentication (issuer `https://id.moreaulab.ca`, scope `openid email profile`, auto register off); account linked from Account Settings → OAuth | `https://photos.moreaulab.ca/auth/login`, `https://photos.moreaulab.ca/user-settings`, `app.immich:///oauth-callback` (mobile) | `podman exec immich_server immich-admin enable-password-login` on lxc-immich |
 | Mealie | `mealie.env.j2` (`OIDC_*`, secret in the vault); `FORWARDED_ALLOW_IPS` = lxc-gateway so the redirect URI is https. Existing account matched by email; `OIDC_REQUIRES_EMAIL_VERIFICATION=false` because Pocket ID never verifies emails, `OIDC_USER_GROUP=homelab_admins` | `https://recipes.moreaulab.ca/login` | Password login still enabled |
 | Karakeep | `karakeep.env.j2` (`OAUTH_*`, secret in the vault). PKCE always on. Existing account linked by email (`OAUTH_ALLOW_DANGEROUS_EMAIL_ACCOUNT_LINKING=true`, needed because Pocket ID never verifies emails); no group check in Karakeep, so the Pocket ID client's allowed group is the gate. The browser extension and mobile apps keep using API keys | `https://bookmarks.moreaulab.ca/api/auth/callback/custom` | Password login still enabled |
+| Penpot | `penpot.env.j2` (`enable-login-with-oidc`, `PENPOT_OIDC_*`, secret in the vault). No PKCE (Penpot sends none). `disable-registration` blocks OIDC sign-ups. `PENPOT_SSRF_ALLOWED_HOSTS=id.moreaulab.ca`: Penpot's SSRF guard refuses private addresses, and split DNS resolves Pocket ID to Traefik, so discovery failed without it. Linking the existing password account **requires `email_verified=true`**, so the Pocket ID user has "Email address is verified" ticked | `https://penpot.moreaulab.ca/api/auth/oidc/callback` | Password login still enabled |
 
 ## Karakeep (lxc-karakeep)
 
@@ -1141,8 +1152,8 @@ Penpot has its own login.
   owns the shared network namespace and publishes the frontend's `:8080` as host `:9001`. The
   other containers reach each other on `127.0.0.1`. The env file is `penpot.env.j2`, mode `0600`.
 - **Signup is invite-only.** `disable-registration` is in `PENPOT_FLAGS`. Invites go out by
-  email through Resend, using `vault_mail_api_key` (the same key as essere, sender
-  `penpot@moreaulab.ca`).
+  email through Resend, using `vault_homelab_mail_api_key` (sender `penpot@moreaulab.ca`).
+  Until 2026-12 it used essere's key, which only allows `essere.ca`, so every send failed.
 - **MCP.** `penpot-mcp` (`penpotapp/mcp`, ports 4401/4402) runs in the shared netns, with the
   `enable-mcp` flag on. The frontend proxies `/mcp/stream`, `/mcp/sse`, and `/mcp/ws` to it. The
   stock nginx MCP config resolves `penpot-mcp` through DNS, which the netns doesn't have, so
