@@ -942,6 +942,7 @@ Behind the gate, the apps' own logins are switched off or answered for you:
 | Transmission | Kept for direct callers; the router's `transmission-basic-auth` middleware sends the credentials after the passkey check, so the browser never prompts. `conf.d/` is `0600` because of it |
 | Matter Hub | Removed; IP whitelist (see its section) |
 | Umami | Kept — no OIDC and no header auth in Umami OSS, so its login follows the passkey |
+| Filestash | No OpenID plugin in the OSS build. Passthrough `direct` strategy in the admin console, so the passkey opens the files with no second login (see its section) |
 | Prometheus, Traefik dashboard, service-watcher, Homepage | None of their own |
 
 Flow: Traefik's `oauth2-auth@file` chain calls oauth2-proxy over `forwardAuth`; an
@@ -1266,6 +1267,22 @@ new service that stores data under `/data` on `lxc-media`:
 
 Both `/app/data` subdirectories are mounted because, as a non-image user, Filestash cannot
 create them itself.
+
+### Sign-in (Pocket ID passkey gate)
+
+Filestash OSS has **no OpenID plugin** (only htpasswd, ldap, local, passthrough and
+wordpress are compiled in; OpenID is in the paid build), so `docs.moreaulab.ca` sits
+behind the passkey gate with the usual two routers (`conf.d/filestash.yaml.j2`). Filestash's
+own login is set to the passthrough `direct` strategy, so the passkey is the only prompt:
+
+- Admin console → **Authentication**: identity provider `passthrough`, strategy `direct`.
+  Attribute mapping on the `local` backend: `path` `/mnt/`, `password` the admin password
+  (plaintext; the `local` backend checks it against `auth.admin`, see the note below).
+  Filestash stores the mapping encrypted in `config.json`.
+- `/admin` still asks for the admin password: break-glass, behind the gate as well.
+- No share links are in use (the `Share` table is empty). A public share would need an open
+  router for `/s/` and `/api/share` first, since the gate answers everyone else with 401.
+- The blackbox probe calls `lxc-media:8334` directly, so it is unaffected.
 
 ### First-run setup
 
