@@ -92,6 +92,34 @@ restarted the stream every few seconds. Transcode scratch is bounded by disk siz
 (lxc-media rootfs, see `terraform/README.md`); Jellyfin deletes a session's segments when
 playback stops.
 
+### Jellyfin sign-in (Pocket ID)
+OIDC through the **`be-nj/jellyfin-sso`** plugin (repository
+`https://raw.githubusercontent.com/be-nj/jellyfin-sso/main/manifest.json`), installed and
+configured in the dashboard, not by the role: the plugin and its settings live in
+`/data/jellyfin`. The older `9p4/jellyfin-plugin-sso` stops at Jellyfin 10.11 and does not
+load on 12.x. Pin the Jellyfin image (Renovate does) and check the plugin's
+[requirements table](https://github.com/be-nj/jellyfin-sso/blob/main/docs/requirements.md)
+before a Jellyfin upgrade: a release that breaks the plugin API leaves only local logins.
+
+- Pocket ID client `Jellyfin`: **public** (no secret, nothing in the vault), PKCE, group
+  `homelab_admins`. Callback: the Redirect URI the plugin's provider card prints.
+- Provider: issuer `https://id.moreaulab.ca`, create account at first login on, groups
+  claim `groups`, **Scopes `openid profile email groups`** (left empty, the plugin asks for
+  `openid profile email`, Pocket ID sends no groups, and the user gets `admin=False`,
+  no libraries). Group mapping `homelab_admins`: Administrator **and All libraries** (the
+  mapping grants nothing it does not tick). Permissions are rewritten from
+  the groups on **every** SSO login, so change them in the mapping, not on the user.
+- Accounts: `pmoreau` is the SSO account (created at first login). `admin` stays an
+  unlinked local administrator with a password: break-glass when Pocket ID or lxc-gateway
+  is down. `device` (LG TV) and `maely` keep their passwords; the TV is unchanged.
+- A linked account can no longer sign in with a Jellyfin password. Native apps that
+  cannot show the web login use Quick Connect: approve the code at
+  `https://jellyfin.moreaulab.ca/sso/oidc/start/qc?code=<code>`.
+- Dashboard → Networking → **Known proxies** = `lxc-gateway` (192.168.8.40). Without it
+  the plugin's login rate limit sees every visitor as Traefik and shares one bucket.
+- Rollback: `/opt/docker/jellyfin-pre-sso-20261213.tar.gz` on lxc-media (config before the
+  plugin, taken with Jellyfin stopped); uninstall per the plugin's `docs/recovery.md`.
+
 ## VPN egress check on lxc-media
 
 lxc-media's traffic is routed through a VPN by a **per-MAC policy on the router**
@@ -1128,6 +1156,7 @@ registration stays off, so a sign-in can never create a second, empty account.
 | Proxmox VE | `pve_oidc` role (`proxmox.yaml`): realm `pocket-id` (default), `username-claim username` so the user is `pmoreau@pocket-id`, `groups-claim groups` with autocreate + overwrite, so Pocket ID's `homelab_admins` lands in `homelab_admins-pocket-id` (Administrator on `/`). No PKCE. Realm settings apply only at creation: change with `pveum realm modify` | `https://pve.moreaulab.ca`, `https://192.168.8.10:8006` (PVE sends the page origin) | `root@pam` / `pmoreau@pam` (Realm: Linux PAM) |
 | Proxmox Backup Server | `proxmox-backup-server` role: realm `pocket-id` (default), `username-claim username`. PBS has no groups claim, so admins are listed in `pbs_oidc_admin_users` (created ahead, Admin on `/`); anyone else is auto-created with no rights. No PKCE | `https://pbs.moreaulab.ca`, `https://192.168.8.48:8007` | `root@pam` / `pmoreau@pbs` |
 | Vaultwarden | `vaultwarden.env.j2` (`SSO_*`, secret in the vault). PKCE on. Linked by email (`SSO_SIGNUPS_MATCH_EMAIL`), so the account email was changed to the Pocket ID one. SSO replaces only the login step: the **master password is still asked for**, since it decrypts the vault. Mail via `vault_homelab_mail_api_key` (`vault@moreaulab.ca`) | `https://vault.moreaulab.ca/identity/connect/oidc-signin` | `SSO_ONLY=false`: email + master password still works |
+| Jellyfin | Dashboard, `be-nj/jellyfin-sso` plugin (see *Jellyfin sign-in*). Public client, PKCE. New `pmoreau` account created at first login; permissions from the `homelab_admins` group mapping | Printed by the plugin's provider card | `admin` (local, unlinked) |
 
 ## Karakeep (lxc-karakeep)
 
