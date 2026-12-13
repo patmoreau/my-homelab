@@ -59,13 +59,63 @@
     - ups-alerts.yaml
   register: homeassistant_automations
 
+# Pocket ID sign-in through the hass-oidc-auth custom integration (no HACS here: custom
+# components are installed as files). The release zip holds the component's files at its
+# root, so it is unpacked into custom_components/auth_oidc.
+- name: Install unzip for the OIDC integration archive
+  ansible.builtin.apt:
+    name: unzip
+    state: present
+
+- name: Download hass-oidc-auth
+  ansible.builtin.get_url:
+    url: "https://github.com/christiaangoossens/hass-oidc-auth/releases/download/{{ homeassistant_oidc_version }}/hass-oidc-auth.zip"
+    dest: "/opt/docker/homeassistant/hass-oidc-auth-{{ homeassistant_oidc_version }}.zip"
+    checksum: "sha256:{{ homeassistant_oidc_sha256 }}"
+    mode: '0644'
+
+- name: Create the hass-oidc-auth component directory
+  ansible.builtin.file:
+    path: /data/config/custom_components/auth_oidc
+    state: directory
+    mode: '0755'
+
+- name: Unpack hass-oidc-auth
+  ansible.builtin.unarchive:
+    src: "/opt/docker/homeassistant/hass-oidc-auth-{{ homeassistant_oidc_version }}.zip"
+    dest: /data/config/custom_components/auth_oidc
+    remote_src: true
+  register: homeassistant_oidc_component
+
+# Public client with PKCE: no secret. The Pocket ID client admits only homelab_admins,
+# who become HA administrators when the integration creates their user. The HA login
+# form stays reachable at /?skip_oidc_redirect=true (break-glass, local users).
+- name: Configure the Pocket ID sign-in
+  ansible.builtin.blockinfile:
+    path: /data/config/configuration.yaml
+    marker: '# {mark} ANSIBLE MANAGED BLOCK - AUTH OIDC'
+    block: |
+      auth_oidc:
+        client_id: "{{ vault_homeassistant_oidc_client_id }}"
+        discovery_url: "https://{{ pocket_id_domain }}/.well-known/openid-configuration"
+        display_name: "Pocket ID"
+        roles:
+          admin: homelab_admins
+        features:
+          default_redirect: true
+          require_existing_user: true
+          automatic_user_linking: {{ homeassistant_oidc_automatic_user_linking | bool | lower }}
+  register: homeassistant_oidc_config
+
 - name: Set whether Home Assistant needs a restart
   ansible.builtin.set_fact:
     homeassistant_restart: >-
       {{ homeassistant_config.changed
          or homeassistant_system_log_config.changed
          or homeassistant_automations_config.changed
-         or homeassistant_automations.changed }}
+         or homeassistant_automations.changed
+         or homeassistant_oidc_component.changed
+         or homeassistant_oidc_config.changed }}
 
 - name: Restart Home Assistant to apply config
   ansible.builtin.systemd:
