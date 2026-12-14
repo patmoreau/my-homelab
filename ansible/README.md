@@ -1140,6 +1140,10 @@ every app that speaks OIDC is to follow, so no homelab login needs a password.
   when `email_verified=true`. Note: on the admin Users page, the form's own (hidden while
   verification is disabled) verified checkbox overrides that, so change your own email from
   your account page instead.
+- **Email login codes:** `EMAIL_LOGIN_CODES=enabled` puts "Don't have access to your
+  passkey?" on the sign-in page and mails a one-time code — how family members get in the
+  first time and after losing a phone. `EMAIL_LOGIN_CODES_FOR_ADMINS=false`: admins
+  (`pmoreau`) still need a passkey, so a mailbox compromise cannot open an admin account.
 - **Sizing:** lxc-gateway was raised from 512 MB to 1 GB for it (`terraform/lxc-gateway.tf`).
 
 First run: open `https://id.moreaulab.ca/setup` and register the admin passkey straight
@@ -1163,7 +1167,11 @@ Karakeep, Home Assistant — stays `homelab_admins` only. Their dashboard is
 `https://maison.moreaulab.ca` (see *Family dashboard*). Adding someone:
 
 1. Pocket ID → Users: create them (email verified), add to `homelab-family`, send a
-   one-time sign-in link so they register a passkey.
+   one-time sign-in link so they register a passkey. A new account has **no passkey**, so
+   "sign in with passkey" does nothing for them. Either send a Login Code (Users → ⋮), or
+   they pick "Don't have access to your passkey?" on the sign-in page and get a code by
+   email (`EMAIL_LOGIN_CODES=enabled`; admins excluded). Once in, they add a passkey from
+   their account page.
 2. Jellyfin: nothing; the `homelab_family` group mapping creates the account at first
    sign-in (chosen libraries, not Administrator).
 3. Immich: Administration → Users → create with the same email (auto register is off);
