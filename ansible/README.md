@@ -1151,7 +1151,7 @@ registration stays off, so a sign-in can never create a second, empty account.
 
 **Family accounts.** Pocket ID group `homelab_family` (display name `homelab-family`) holds
 non-admin family members; `pmoreau` is in it too. Its clients: Jellyfin, Immich, Mealie,
-Vaultwarden (allowed groups `homelab-admins` + `homelab-family`). Everything else —
+Vaultwarden, BookOrbit (allowed groups `homelab-admins` + `homelab-family`). Everything else —
 the oauth2-proxy gate (Grafana is Admin for anyone who passes), Proxmox, PBS, Penpot,
 Karakeep, Home Assistant — stays `homelab_admins` only. Adding someone:
 
@@ -1165,6 +1165,21 @@ Karakeep, Home Assistant — stays `homelab_admins` only. Adding someone:
    (`OIDC_SIGNUP_ENABLED=false`); the sign-in matches by email.
 5. Vaultwarden: nothing; `SIGNUPS_ALLOWED=true` lets the first SSO sign-in create the
    account, then they choose a master password. Share logins through an Organization.
+n.
+6. BookOrbit: nothing; the Pocket ID provider (Settings → OIDC / SSO, slug `pocket-id`,
+   scopes `openid profile email groups`, callbacks `https://books.moreaulab.ca/oauth2-callback`
+   and `bookorbit://oauth2-callback`) auto-provisions the account at first sign-in with the
+   provider's **default permissions**: Download books, Send by email, Request books,
+   Notifications, plus the Kobo / KOReader / OPDS and Hardcover / StoryGraph / Readwise
+   syncs. Never Upload / Edit / Delete / Merge, Library Dock, Auto-approve or Download
+   directly (requests start Prowlarr + Transmission grabs), read-aloud or story guides, API
+   keys, or any Manage / settings / audit permission. Defaults apply once, at creation;
+   change an existing user on their BookOrbit user page. No group mappings: the Pocket ID
+   client's allowed groups are the gate, and `pmoreau` is the linked local superuser
+   ("Allow local account linking"). `OIDC_ALLOW_LOCAL_ISSUERS=true` (`bookorbit.env.j2`) is
+   what lets discovery reach Pocket ID through split DNS. Password login stays on
+   (`DISABLE_LOCAL_AUTH` unset): the role signs in to the admin API with
+   `vault_bookorbit_admin_user` to register Prowlarr and Transmission.
 
 | App | Configured in | Callback URLs | Break-glass |
 | --- | ------------- | ------------- | ----------- |
