@@ -94,6 +94,9 @@ scrape_configs:
       - targets: ['http://{{ hostvars["lxc-tools"]["ansible_host"] }}:3000']
         labels:
           service: 'homepage'
+      - targets: ['http://{{ hostvars["lxc-tools"]["ansible_host"] }}:{{ homepage_maison_port }}']
+        labels:
+          service: 'homepage-maison'
       # /api/app/about is the image's own healthcheck target; / is the SPA shell.
       - targets: ['http://{{ hostvars["lxc-tools"]["ansible_host"] }}:9000/api/app/about']
         labels:
@@ -138,6 +141,9 @@ scrape_configs:
       - targets: ['http://{{ hostvars["lxc-gateway"]["ansible_host"] }}:{{ oauth2_proxy_port }}/ping']
         labels:
           service: 'oauth2-proxy'
+      - targets: ['http://{{ hostvars["lxc-gateway"]["ansible_host"] }}:{{ oauth2_proxy_maison_port }}/ping']
+        labels:
+          service: 'oauth2-proxy-maison'
       - targets: ['http://{{ hostvars["lxc-holefeeder"]["ansible_host"] }}:5001/healthz']
         labels:
           service: 'holefeeder-api'

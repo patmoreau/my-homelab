@@ -32,3 +32,13 @@ oauth2_proxy_scope: 'openid email profile groups offline_access'
 # and the `groups` claim carries the name.
 oauth2_proxy_allowed_groups:
   - homelab_admins
+
+# Second instance, only for the family dashboard (maison.moreaulab.ca). Separate so the
+# main gate above keeps admitting homelab_admins alone: one ALLOWED_GROUPS list covers
+# every host on an instance, and widening the main one would let family into Grafana
+# (auto-Admin), the *arr apps and Transmission.
+oauth2_proxy_maison_allowed_groups:
+  - homelab_admins
+  - homelab_family
+# Its sessions share the Valkey store, in their own database.
+oauth2_proxy_maison_session_db: 1

@@ -1,0 +1,27 @@
+---
+# Info widgets that need no API key. https://gethomepage.dev/configs/info-widgets/
+
+- greeting:
+    text_size: xl
+    text: Bienvenue à la maison
+
+- openmeteo:
+    label: Montréal
+    latitude: 45.5017
+    longitude: -73.5673
+    timezone: America/Toronto
+    units: metric
+    cache: 5
+
+- search:
+    provider: google
+    showSearchSuggestions: true
+    target: _blank
+
+- datetime:
+    text_size: xl
+    locale: fr-CA
+    format:
+      dateStyle: long
+      timeStyle: short
+      hourCycle: h23

@@ -15,6 +15,12 @@ oauth2_proxy_port: 4180
 # OIDC issuer: Pocket ID. Shared for the same reason: grafana builds its sign-out chain
 # from it. No trailing slash — it must equal the discovery document's `issuer` exactly.
 oauth2_proxy_issuer_url: 'https://{{ pocket_id_domain }}'
+# Family dashboard (second Homepage on lxc-tools) and its own oauth2-proxy on lxc-gateway,
+# which admits homelab_family as well as homelab_admins. Shared because traefik routes to
+# both, prometheus probes both, and the oauth2-proxy role builds the callback from the domain.
+homepage_maison_domain: 'maison.moreaulab.ca'
+homepage_maison_port: 3001
+oauth2_proxy_maison_port: 4181
 # Pocket ID (passkey-only OIDC provider on lxc-gateway). Shared because the pocket-id role
 # sets its APP_URL from the domain and traefik routes to the port.
 pocket_id_domain: 'id.moreaulab.ca'

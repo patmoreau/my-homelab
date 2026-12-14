@@ -1,0 +1,69 @@
+# Family dashboard: a second Homepage, gated by its own oauth2-proxy (oauth2-proxy-maison),
+# which admits homelab_family as well as homelab_admins. The main oauth2-auth gate is not
+# used here: it admits admins only, for every host it covers. Same two-router pattern as
+# homepage.yaml.j2, plus a third router that hands /oauth2/ to the proxy, because the
+# Pocket ID callback lands on this host (there is no auth.* hostname for this proxy).
+http:
+  routers:
+    # /oauth2/callback and /oauth2/sign_out. Unauthenticated by design, and an explicit
+    # priority so the longer Sec-Fetch-Dest rule below cannot outrank it on a page visit.
+    maison-oauth2:
+      rule: "Host(`{{ homepage_maison_domain }}`) && PathPrefix(`/oauth2/`)"
+      priority: 1000
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: cloudflare
+      service: oauth2-proxy-maison
+
+    maison-signin:
+      rule: "Host(`{{ homepage_maison_domain }}`) && Header(`Sec-Fetch-Dest`, `document`)"
+      entryPoints:
+        - websecure
+      middlewares:
+        - oauth2-maison-auth
+      tls:
+        certResolver: cloudflare
+      service: homepage-maison
+
+    maison:
+      rule: "Host(`{{ homepage_maison_domain }}`)"
+      entryPoints:
+        - websecure
+      middlewares:
+        - oauth2-maison-auth-noredirect
+      tls:
+        certResolver: cloudflare
+      service: homepage-maison
+
+  middlewares:
+    # Root path: 302 to Pocket ID without a session, 202 with one (see auth.yaml.j2).
+    oauth2-maison-auth:
+      forwardAuth:
+        address: 'http://{{ ansible_host }}:{{ oauth2_proxy_maison_port }}/'
+        trustForwardHeader: true
+        authResponseHeaders:
+          - X-Auth-Request-User
+          - X-Auth-Request-Email
+          - X-Auth-Request-Preferred-Username
+
+    # Bare 401 without a session: favicon, scripts and XHR never start a sign-in.
+    oauth2-maison-auth-noredirect:
+      forwardAuth:
+        address: 'http://{{ ansible_host }}:{{ oauth2_proxy_maison_port }}/oauth2/auth'
+        trustForwardHeader: true
+        authResponseHeaders:
+          - X-Auth-Request-User
+          - X-Auth-Request-Email
+          - X-Auth-Request-Preferred-Username
+
+  services:
+    oauth2-proxy-maison:
+      loadBalancer:
+        servers:
+          - url: "http://{{ ansible_host }}:{{ oauth2_proxy_maison_port }}"
+
+    homepage-maison:
+      loadBalancer:
+        servers:
+          - url: "http://{{ hostvars['lxc-tools']['ansible_host'] }}:{{ homepage_maison_port }}"

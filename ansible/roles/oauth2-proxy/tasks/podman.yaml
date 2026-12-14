@@ -41,3 +41,27 @@
              or oauth2_proxy_session_store_quadlet.changed)
          else 'started' }}
     daemon_reload: true
+
+- name: Create oauth2-proxy-maison env file
+  ansible.builtin.template:
+    src: oauth2-proxy-maison.env.j2
+    dest: '{{ docker_compose_dir }}/oauth2-proxy/oauth2-proxy-maison.env'
+    mode: '0600'
+  register: oauth2_proxy_maison_env
+
+- name: Deploy oauth2-proxy-maison Quadlet unit
+  ansible.builtin.template:
+    src: oauth2-proxy-maison.container
+    dest: /etc/containers/systemd/oauth2-proxy-maison.container
+    mode: '0644'
+  register: oauth2_proxy_maison_quadlet
+
+- name: Start oauth2-proxy-maison
+  ansible.builtin.systemd:
+    name: oauth2-proxy-maison.service
+    state: >-
+      {{ 'restarted'
+         if (oauth2_proxy_maison_quadlet.changed or oauth2_proxy_maison_env.changed
+             or oauth2_proxy_session_store_quadlet.changed)
+         else 'started' }}
+    daemon_reload: true

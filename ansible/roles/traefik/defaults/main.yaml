@@ -16,6 +16,7 @@ traefik_conf_files:
   - jellyfin.yaml
   - karakeep.yaml
   - matter.yaml
+  - maison.yaml
   - mealie.yaml
   - nas.yaml
   - pbs.yaml

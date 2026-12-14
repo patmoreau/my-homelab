@@ -44,3 +44,6 @@
 
 - name: Deploy via Podman Quadlet
   ansible.builtin.include_tasks: podman.yaml
+
+- name: Deploy the family dashboard
+  ansible.builtin.include_tasks: maison.yaml

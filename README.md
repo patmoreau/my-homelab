@@ -19,7 +19,7 @@ Infrastructure-as-code for a Proxmox-based home server. LXC containers are provi
 | lxc-media         | 192.168.8.41 | Jellyfin, Transmission, Book orbit, service-watcher          |
 | lxc-essere        | 192.168.8.42 | Directus, React, postgres                                    |
 | lxc-monitoring    | 192.168.8.43 | Prometheus, Loki, Grafana                                    |
-| lxc-tools         | 192.168.8.44 | Homepage dashboard                                           |
+| lxc-tools         | 192.168.8.44 | Homepage dashboards (home, maison), Mealie                   |
 | lxc-vault         | 192.168.8.45 | Vaultwarden (Bitwarden-compatible)                           |
 | lxc-immich        | 192.168.8.46 | Immich photo management                                      |
 | lxc-homeassistant | 192.168.8.47 | Home automation (eth2: IoT network 192.168.10.x via VLAN 10) |
@@ -85,6 +85,7 @@ The following services are configured in this homelab:
 | :------------------ | :------------------------------------------------------------------- | :-------------------------------------------------------------------- |
 | **Traefik**         | [gateway.moreaulab.ca](https://gateway.moreaulab.ca)                 | Reverse proxy managing access to all services                         |
 | **Homepage**        | [home.moreaulab.ca](https://home.moreaulab.ca)                       | Customizable dashboard for all homelab services                       |
+| **Maison**          | [maison.moreaulab.ca](https://maison.moreaulab.ca)                   | French family dashboard (second Homepage), family-accessible apps only |
 | **Jellyfin**        | [jellyfin.moreaulab.ca](https://jellyfin.moreaulab.ca)               | Media server for movies, TV, and other media                          |
 | **Book Orbit**      | [books.moreaulab.ca](https://books.moreaulab.ca)                     | Web app for browsing and downloading eBooks                           |
 | **Transmission**    | [transmission.moreaulab.ca](https://transmission.moreaulab.ca)       | BitTorrent client                                                     |

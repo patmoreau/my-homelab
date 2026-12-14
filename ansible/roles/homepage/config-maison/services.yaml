@@ -1,0 +1,32 @@
+---
+# Links only, no widgets: this instance holds no API keys, so a family session can never
+# read an admin credential through it. Each app still asks for its own Pocket ID sign-in.
+# Keep this list in step with the Pocket ID clients that admit homelab_family.
+
+- Divertissement:
+    - Jellyfin:
+        icon: jellyfin.png
+        href: https://jellyfin.moreaulab.ca
+        description: Films et séries
+    - Book Orbit:
+        icon: sh-bookorbit.png
+        href: https://books.moreaulab.ca
+        description: Livres numériques
+    - Seerr:
+        icon: sh-seerr.png
+        href: https://media.moreaulab.ca
+        description: Demander un film ou une série
+
+- Maison:
+    - Immich:
+        icon: immich.png
+        href: https://photos.moreaulab.ca
+        description: Photos et vidéos
+    - Mealie:
+        icon: mealie.png
+        href: https://recipes.moreaulab.ca
+        description: Recettes et planification des repas
+    - Vaultwarden:
+        icon: vaultwarden.png
+        href: https://vault.moreaulab.ca
+        description: Mots de passe

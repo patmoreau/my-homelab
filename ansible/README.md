@@ -671,6 +671,9 @@ These must be populated to deploy all services:
 | `vault_oauth2_proxy_client_id`          | oauth2-proxy                         | Client ID of the `Moreau Lab` client (used by oauth2-proxy) in Pocket ID (Administration → Clients); also used by grafana for sign-out |
 | `vault_oauth2_proxy_client_secret`      | oauth2-proxy                         | Its client secret                                                                                         |
 | `vault_oauth2_proxy_cookie_secret`      | oauth2-proxy                         | Session cookie encryption key (`openssl rand -base64 32 \| tr -- '+/' '-_'`); rotating it logs everyone out |
+| `vault_oauth2_proxy_maison_client_id`   | oauth2-proxy                         | Client ID of the `Maison` client in Pocket ID (family dashboard, `oauth2-proxy-maison`) |
+| `vault_oauth2_proxy_maison_client_secret` | oauth2-proxy                       | Its client secret |
+| `vault_oauth2_proxy_maison_cookie_secret` | oauth2-proxy                       | `oauth2-proxy-maison` session cookie key (same recipe as above) |
 | `vault_umami_app_secret`                | umami                                | Umami session/JWT signing secret (`openssl rand -hex 32`); rotating it logs every Umami user out          |
 
 ## PBS datastore metrics
@@ -796,6 +799,7 @@ The `blackbox_exporter` role probes the following HTTP endpoints every 15 s and 
 | Immich | `http://192.168.8.46:2283/api/server/ping` |
 | Home Assistant | `http://192.168.8.47:8123` |
 | Homepage | `http://192.168.8.44:3000` |
+| Homepage (maison) | `http://192.168.8.44:3001` — `service: homepage-maison` |
 | Mealie | `http://192.168.8.44:9000/api/app/about` |
 | Karakeep | `http://192.168.8.51:3000/api/health` |
 | Umami | `http://192.168.8.42:3001` |
@@ -807,6 +811,7 @@ The `blackbox_exporter` role probes the following HTTP endpoints every 15 s and 
 | Prometheus | `http://192.168.8.43:9090/-/healthy` |
 | Traefik | `http://192.168.8.40:8082/metrics` (no ping endpoint enabled) |
 | oauth2-proxy | `http://192.168.8.40:4180/ping` |
+| oauth2-proxy (maison) | `http://192.168.8.40:4181/ping` — `service: oauth2-proxy-maison` |
 | Holefeeder API | `http://192.168.8.49:5001/healthz` |
 | Holefeeder web | `http://192.168.8.49:5000/healthz` |
 | PowerSync | `http://192.168.8.49:8080/probes/liveness` |
@@ -969,6 +974,7 @@ until 2026-12 it used an Auth0 tenant. **Currently applied to** `home`, `grafana
 `service-watcher` and `analytics` (Umami) `.moreaulab.ca` — gating a further service means
 the two routers described below (copy `homepage.yaml.j2`). Apps that sign in with
 OIDC themselves (Immich, Mealie, Karakeep, …) are not gated here; they talk to Pocket ID directly.
+`maison.moreaulab.ca` has its own instance, `oauth2-proxy-maison` (see *Family dashboard*).
 
 Behind the gate, the apps' own logins are switched off or answered for you:
 
@@ -1153,7 +1159,8 @@ registration stays off, so a sign-in can never create a second, empty account.
 non-admin family members; `pmoreau` is in it too. Its clients: Jellyfin, Immich, Mealie,
 Vaultwarden, BookOrbit (allowed groups `homelab-admins` + `homelab-family`). Everything else —
 the oauth2-proxy gate (Grafana is Admin for anyone who passes), Proxmox, PBS, Penpot,
-Karakeep, Home Assistant — stays `homelab_admins` only. Adding someone:
+Karakeep, Home Assistant — stays `homelab_admins` only. Their dashboard is
+`https://maison.moreaulab.ca` (see *Family dashboard*). Adding someone:
 
 1. Pocket ID → Users: create them (email verified), add to `homelab-family`, send a
    one-time sign-in link so they register a passkey.
@@ -1165,7 +1172,6 @@ Karakeep, Home Assistant — stays `homelab_admins` only. Adding someone:
    (`OIDC_SIGNUP_ENABLED=false`); the sign-in matches by email.
 5. Vaultwarden: nothing; `SIGNUPS_ALLOWED=true` lets the first SSO sign-in create the
    account, then they choose a master password. Share logins through an Organization.
-n.
 6. BookOrbit: nothing; the Pocket ID provider (Settings → OIDC / SSO, slug `pocket-id`,
    scopes `openid profile email groups`, callbacks `https://books.moreaulab.ca/oauth2-callback`
    and `bookorbit://oauth2-callback`) auto-provisions the account at first sign-in with the
@@ -1583,6 +1589,33 @@ curl -sk -X POST https://192.168.8.1:8443/ubus -H 'Content-Type: application/jso
 > listed in `/etc/sysupgrade.conf` (added 2026-09-30, after the upgrade that day wiped
 > it). If the widget shows `401 Unauthorized` after an upgrade, check that the file and the
 > `sysupgrade.conf` entry are still there, recreate the file, and restart `rpcd`.
+
+
+### Family dashboard (`maison.moreaulab.ca`)
+
+A second Homepage, `homepage-maison` (`tasks/maison.yaml`, config in
+`roles/homepage/config-maison/`), on lxc-tools `:3001` (`homepage_maison_port`, set
+with `PORT`). French (`language: fr`), links only: Jellyfin, Book Orbit, Seerr, Immich,
+Mealie, Vaultwarden, plus weather (`openmeteo`, no key), search and date. It has **no
+`HOMEPAGE_VAR_*` secrets and no MCP**, so nothing on it can leak an admin credential. Keep its
+tiles in step with the Pocket ID clients that admit `homelab_family`.
+
+Gate: its own oauth2-proxy, `oauth2-proxy-maison` on lxc-gateway `:4181`
+(`oauth2_proxy_maison_allowed_groups`: `homelab_admins` + `homelab_family`). The main gate
+cannot be reused: one `ALLOWED_GROUPS` list covers every host on an instance, and adding
+family there would open Grafana (auto-Admin), the *arr apps and Transmission. The maison
+proxy's cookie (`_oauth2_proxy_maison`) is **host-only** — a family session opens this
+dashboard and nothing else — and named apart from the main site-wide `_oauth2_proxy`
+cookie, which the browser sends here too. Its sessions share the Valkey store in database
+1. There is no `auth.*` hostname for it: `conf.d/maison.yaml.j2` sends
+`maison.moreaulab.ca/oauth2/*` (priority 1000) to the proxy, and the usual two routers
+(`maison-signin` / `maison`) to Homepage.
+
+Pocket ID client `Maison`: callback `https://maison.moreaulab.ca/oauth2/callback`, launch
+URL `https://maison.moreaulab.ca`, confidential + PKCE, allowed groups `homelab-admins` +
+`homelab-family`. Not automated: the local DNS name (→ `192.168.8.40`, like the other
+`*.moreaulab.ca` names) and, for phones off the Wi-Fi, a Cloudflare tunnel ingress
+hostname (service `http://traefik`) with its DNS record.
 
 ## Home Assistant Matter Hub (lxc-homeassistant)
 

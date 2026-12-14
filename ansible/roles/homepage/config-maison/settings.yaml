@@ -1,0 +1,17 @@
+---
+# Family dashboard (maison.moreaulab.ca). French first: `language` sets the UI strings and
+# the date/number locale. Only apps that homelab_family can sign in to are listed here.
+# https://gethomepage.dev/configs/settings/
+
+title: 'Maison'
+language: fr
+headerStyle: boxed
+useEqualHeights: true
+
+layout:
+  Divertissement:
+    style: row
+    columns: 3
+  Maison:
+    style: row
+    columns: 3

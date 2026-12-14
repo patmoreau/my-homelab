@@ -1,0 +1,46 @@
+---
+# Family dashboard: a second Homepage with its own config (config-maison/), links only.
+# Served at homepage_maison_domain behind oauth2-proxy-maison (see traefik conf.d/maison).
+- name: Create maison config directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ docker_compose_dir }}/homepage-maison"
+    - "{{ docker_compose_dir }}/homepage-maison/config"
+    - "{{ docker_compose_dir }}/homepage-maison/config/logs"
+
+- name: Copy maison config files
+  ansible.builtin.copy:
+    src: config-maison/
+    dest: "{{ docker_compose_dir }}/homepage-maison/config/"
+    owner: "{{ nas_puid }}"
+    group: "{{ nas_pgid }}"
+    mode: "0644"
+  register: homepage_maison_config
+
+- name: Create maison env file
+  ansible.builtin.template:
+    src: homepage-maison.env.j2
+    dest: "{{ docker_compose_dir }}/homepage-maison/homepage-maison.env"
+    mode: "0600"
+  register: homepage_maison_env
+
+- name: Deploy maison Quadlet unit
+  ansible.builtin.template:
+    src: homepage-maison.container
+    dest: /etc/containers/systemd/homepage-maison.container
+    mode: "0644"
+  register: homepage_maison_quadlet
+
+# Homepage does not reload config/ on its own (see podman.yaml).
+- name: Start maison Homepage
+  ansible.builtin.systemd:
+    name: homepage-maison.service
+    state: >-
+      {{ 'restarted'
+         if (homepage_maison_quadlet.changed or homepage_maison_env.changed
+             or homepage_maison_config.changed)
+         else 'started' }}
+    daemon_reload: true
