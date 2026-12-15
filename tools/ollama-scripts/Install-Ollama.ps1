@@ -96,7 +96,16 @@ if ($nssm -like (Join-Path $chocoRoot 'bin\*') -and (Test-Path $chocoNssm)) { $n
 # Keep a copy next to Ollama so the service never depends on a per-user winget path.
 $nssmLocal = Join-Path $root 'nssm.exe'
 New-Item -ItemType Directory -Force -Path $root | Out-Null
-if ((Resolve-Path $nssm).Path -ne $nssmLocal) { Copy-Item $nssm $nssmLocal -Force }
+# The running service locks nssm.exe (it is the service wrapper): only replace it
+# when it differs, and stop the service first. The service step restarts it.
+if ((Resolve-Path $nssm).Path -ne $nssmLocal) {
+    $same = (Test-Path $nssmLocal) -and
+            (Get-FileHash $nssm).Hash -eq (Get-FileHash $nssmLocal).Hash
+    if (-not $same) {
+        if ($svcExists) { Stop-Service $service -ErrorAction SilentlyContinue }
+        Copy-Item $nssm $nssmLocal -Force
+    }
+}
 $nssm = $nssmLocal
 
 # --- Folders ----------------------------------------------------------------
