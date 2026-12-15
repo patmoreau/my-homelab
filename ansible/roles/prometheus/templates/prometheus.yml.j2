@@ -144,6 +144,11 @@ scrape_configs:
       - targets: ['http://{{ hostvars["lxc-gateway"]["ansible_host"] }}:{{ oauth2_proxy_maison_port }}/ping']
         labels:
           service: 'oauth2-proxy-maison'
+      # Ollama on the gaming PC (Windows service). Down while the PC is off or the
+      # service is stopped for gaming; Mealie's AI features fail during that time.
+      - targets: ['http://{{ ollama_host }}:{{ ollama_port }}/api/version']
+        labels:
+          service: 'ollama'
       - targets: ['http://{{ hostvars["lxc-holefeeder"]["ansible_host"] }}:5001/healthz']
         labels:
           service: 'holefeeder-api'

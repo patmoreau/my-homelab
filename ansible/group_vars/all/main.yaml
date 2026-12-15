@@ -25,6 +25,10 @@ oauth2_proxy_maison_port: 4181
 # sets its APP_URL from the domain and traefik routes to the port.
 pocket_id_domain: 'id.moreaulab.ca'
 pocket_id_port: 1411
+# Ollama on the Windows gaming PC (tools/ollama-scripts), not Ansible-managed. Shared because
+# mealie calls its OpenAI-compatible API and prometheus probes it. Needs a DHCP reservation.
+ollama_host: '192.168.8.154'
+ollama_port: 11434
 grafana_domain: 'grafana.moreaulab.ca'
 proxmox_domain: 'pve.moreaulab.ca'
 proxmox_node: 'homelab'

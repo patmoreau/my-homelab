@@ -812,6 +812,7 @@ The `blackbox_exporter` role probes the following HTTP endpoints every 15 s and 
 | Traefik | `http://192.168.8.40:8082/metrics` (no ping endpoint enabled) |
 | oauth2-proxy | `http://192.168.8.40:4180/ping` |
 | oauth2-proxy (maison) | `http://192.168.8.40:4181/ping` — `service: oauth2-proxy-maison` |
+| Ollama | `http://192.168.8.154:11434/api/version` (gaming PC, `ollama_host`) |
 | Holefeeder API | `http://192.168.8.49:5001/healthz` |
 | Holefeeder web | `http://192.168.8.49:5000/healthz` |
 | PowerSync | `http://192.168.8.49:8080/probes/liveness` |
@@ -1454,6 +1455,11 @@ it inside lxc-tools' 1 GB alongside homepage.
 
 First boot creates the default admin `changeme@example.com` / `MyPassword`; change both
 immediately. The blackbox probe targets `/api/app/about`, the image's own healthcheck path.
+
+AI features use Ollama on the gaming PC (`ollama_host`/`ollama_port` in `group_vars/all/main.yaml`,
+installed by `tools/ollama-scripts`) through its OpenAI-compatible `/v1` API, model
+`qwen2.5vl:7b` (handles photos too). `OPENAI_REQUEST_TIMEOUT=300` covers loading the model
+into VRAM after it idles out. While the PC is off or Ollama is stopped, only the AI features fail.
 
 ## Homepage (lxc-tools)
 
