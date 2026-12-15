@@ -8,7 +8,7 @@
     C:\ollama\versions\<x.y.z>\   one folder per release
     C:\ollama\current             junction -> active version (the service runs this)
     C:\ollama\models              OLLAMA_MODELS
-    C:\ollama\logs                service logs (rotated by NSSM)
+    C:\ollama\logs                service logs (rotated by NSSM at service start)
     C:\ollama\Update-Ollama.ps1   copied here if found next to this script
 
   Safe to run again: it reuses what already exists and reapplies the settings.
@@ -167,7 +167,10 @@ Invoke-Nssm set $service AppEnvironmentExtra `
 Invoke-Nssm set $service AppStdout (Join-Path $logDir 'ollama.log')
 Invoke-Nssm set $service AppStderr (Join-Path $logDir 'ollama.log')
 Invoke-Nssm set $service AppRotateFiles 1
-Invoke-Nssm set $service AppRotateOnline 1
+# Online rotation makes nssm hang in STOP_PENDING after it kills ollama.exe
+# (seen with 2.24-101). Rotate at service start only.
+Invoke-Nssm set $service AppRotateOnline 0
+Invoke-Nssm set $service AppStopMethodSkip 0
 Invoke-Nssm set $service AppRotateBytes 10485760
 Invoke-Nssm set $service AppExit Default Restart
 Invoke-Nssm set $service AppRestartDelay 5000

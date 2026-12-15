@@ -7,7 +7,7 @@ Standalone Ollama running as a Windows service (via NSSM) on the gaming PC, so i
 | `C:\ollama\versions\<x.y.z>\` | One folder per release |
 | `C:\ollama\current` | Junction → active version (the service runs this); on the machine `PATH` |
 | `C:\ollama\models` | `OLLAMA_MODELS` |
-| `C:\ollama\logs\ollama.log` | Service log (rotated at 10 MB) |
+| `C:\ollama\logs\ollama.log` | Service log (rotated past 10 MB, at service start) |
 
 ## Install
 
