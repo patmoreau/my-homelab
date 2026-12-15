@@ -1,0 +1,193 @@
+#Requires -RunAsAdministrator
+<#
+.SYNOPSIS
+  Installs standalone Ollama as a Windows service (runs at boot, no login needed).
+
+.DESCRIPTION
+  Creates this layout:
+    C:\ollama\versions\<x.y.z>\   one folder per release
+    C:\ollama\current             junction -> active version (the service runs this)
+    C:\ollama\models              OLLAMA_MODELS
+    C:\ollama\logs                service logs (rotated by NSSM)
+    C:\ollama\Update-Ollama.ps1   copied here if found next to this script
+
+  Safe to run again: it reuses what already exists and reapplies the settings.
+
+.PARAMETER LanSubnet
+  Subnet(s) allowed through the firewall to port 11434, e.g. 192.168.1.0/24.
+
+.PARAMETER Models
+  Models to pull after install, e.g. -Models qwen3:8b,nomic-embed-text
+
+.PARAMETER KeepAlive
+  How long a model stays in VRAM after the last request (default 5m).
+
+.PARAMETER DisableSleep
+  Set AC sleep/hibernate timeouts to never.
+
+.PARAMETER ScheduleUpdates
+  Register a weekly scheduled task (Sunday 04:00, SYSTEM) running Update-Ollama.ps1.
+
+.EXAMPLE
+  .\Install-Ollama.ps1 -LanSubnet 192.168.1.0/24 -Models qwen3:8b -DisableSleep -ScheduleUpdates
+#>
+param(
+    [Parameter(Mandatory)][string[]]$LanSubnet,
+    [string[]]$Models = @(),
+    [string]$KeepAlive = '5m',
+    [switch]$DisableSleep,
+    [switch]$ScheduleUpdates
+)
+
+$ErrorActionPreference = 'Stop'
+$root     = 'C:\ollama'
+$versions = Join-Path $root 'versions'
+$current  = Join-Path $root 'current'
+$modelDir = Join-Path $root 'models'
+$logDir   = Join-Path $root 'logs'
+$service  = 'Ollama'
+$port     = 11434
+$api      = "http://localhost:$port"
+
+function Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
+
+# --- Pre-flight -------------------------------------------------------------
+Step 'Checking for other Ollama instances'
+$svcExists = [bool](Get-Service $service -ErrorAction SilentlyContinue)
+$listener  = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
+if ($listener -and -not $svcExists) {
+    $proc = Get-Process -Id $listener[0].OwningProcess -ErrorAction SilentlyContinue
+    throw "Port $port is already used by '$($proc.Path)'. Quit the Ollama tray app and remove it from startup (or uninstall it) first."
+}
+$trayStartup = Join-Path ([Environment]::GetFolderPath('Startup')) 'Ollama.lnk'
+if (Test-Path $trayStartup) {
+    Write-Warning "Tray app autostart found ($trayStartup). Removing it so it won't fight the service at login."
+    Remove-Item $trayStartup
+}
+
+# --- NSSM -------------------------------------------------------------------
+Step 'Ensuring NSSM is installed'
+$nssm = (Get-Command nssm.exe -ErrorAction SilentlyContinue).Source
+if (-not $nssm) {
+    winget install --id NSSM.NSSM -e --accept-source-agreements --accept-package-agreements | Out-Host
+    $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' +
+                [Environment]::GetEnvironmentVariable('Path', 'User') + ';' +
+                (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links')
+    $nssm = (Get-Command nssm.exe -ErrorAction SilentlyContinue).Source
+}
+if (-not $nssm) { throw 'nssm.exe not found after install. Install NSSM manually and re-run.' }
+# Keep a copy next to Ollama so the service never depends on a per-user winget path.
+$nssmLocal = Join-Path $root 'nssm.exe'
+New-Item -ItemType Directory -Force -Path $root | Out-Null
+if ((Resolve-Path $nssm).Path -ne $nssmLocal) { Copy-Item $nssm $nssmLocal -Force }
+$nssm = $nssmLocal
+
+# --- Folders ----------------------------------------------------------------
+Step 'Creating folders'
+$versions, $modelDir, $logDir | ForEach-Object { New-Item -ItemType Directory -Force -Path $_ | Out-Null }
+
+# --- Download Ollama --------------------------------------------------------
+Step 'Fetching latest Ollama release'
+$release = Invoke-RestMethod 'https://api.github.com/repos/ollama/ollama/releases/latest' `
+    -Headers @{ 'User-Agent' = 'Install-Ollama' }
+$latest = $release.tag_name.TrimStart('v')
+$target = Join-Path $versions $latest
+if (Test-Path (Join-Path $target 'ollama.exe')) {
+    Write-Host "Version $latest already present."
+} else {
+    $asset = $release.assets | Where-Object name -eq 'ollama-windows-amd64.zip'
+    if (-not $asset) { throw 'ollama-windows-amd64.zip not found in the latest release.' }
+    $zip = Join-Path $env:TEMP "ollama-$latest.zip"
+    Write-Host "Downloading $latest ($([math]::Round($asset.size / 1MB)) MB)"
+    Invoke-WebRequest $asset.browser_download_url -OutFile $zip -UseBasicParsing
+    Expand-Archive $zip -DestinationPath $target -Force
+    Remove-Item $zip
+}
+
+# --- Service ----------------------------------------------------------------
+Step 'Configuring the service'
+if ($svcExists) { Stop-Service $service -ErrorAction SilentlyContinue }
+if (Test-Path $current) { (Get-Item $current).Delete() }   # junction only
+New-Item -ItemType Junction -Path $current -Target $target | Out-Null
+
+if (-not $svcExists) { & $nssm install $service (Join-Path $current 'ollama.exe') serve | Out-Null }
+& $nssm set $service Application (Join-Path $current 'ollama.exe')        | Out-Null
+& $nssm set $service AppParameters serve                                   | Out-Null
+& $nssm set $service AppDirectory $current                                 | Out-Null
+& $nssm set $service DisplayName 'Ollama'                                  | Out-Null
+& $nssm set $service Description 'Ollama LLM server (standalone, managed by Install/Update-Ollama.ps1)' | Out-Null
+& $nssm set $service Start SERVICE_AUTO_START                              | Out-Null
+& $nssm set $service AppEnvironmentExtra `
+    "OLLAMA_HOST=0.0.0.0:$port" `
+    "OLLAMA_MODELS=$modelDir" `
+    "OLLAMA_KEEP_ALIVE=$KeepAlive"                                         | Out-Null
+& $nssm set $service AppStdout (Join-Path $logDir 'ollama.log')            | Out-Null
+& $nssm set $service AppStderr (Join-Path $logDir 'ollama.log')            | Out-Null
+& $nssm set $service AppRotateFiles 1                                      | Out-Null
+& $nssm set $service AppRotateOnline 1                                     | Out-Null
+& $nssm set $service AppRotateBytes 10485760                               | Out-Null
+& $nssm set $service AppExit Default Restart                               | Out-Null
+& $nssm set $service AppRestartDelay 5000                                  | Out-Null
+
+Start-Service $service
+
+# --- Firewall ---------------------------------------------------------------
+Step "Allowing TCP $port from $($LanSubnet -join ', ')"
+Get-NetFirewallRule -DisplayName 'Ollama LAN' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+New-NetFirewallRule -DisplayName 'Ollama LAN' -Direction Inbound -Protocol TCP `
+    -LocalPort $port -RemoteAddress $LanSubnet -Action Allow -Profile Any | Out-Null
+
+# --- Power ------------------------------------------------------------------
+if ($DisableSleep) {
+    Step 'Disabling sleep/hibernate on AC power'
+    powercfg /change standby-timeout-ac 0
+    powercfg /change hibernate-timeout-ac 0
+}
+
+# --- Health check -----------------------------------------------------------
+Step 'Waiting for Ollama to answer'
+$ok = $false
+foreach ($i in 1..30) {
+    Start-Sleep -Seconds 2
+    try { $v = (Invoke-RestMethod "$api/api/version" -TimeoutSec 5).version; $ok = $true; break } catch {}
+}
+if (-not $ok) { throw "Ollama did not respond on $api. Check $logDir\ollama.log" }
+Write-Host "Ollama $v is running."
+
+# --- Update script & schedule -----------------------------------------------
+$updateSrc = Join-Path $PSScriptRoot 'Update-Ollama.ps1'
+$updateDst = Join-Path $root 'Update-Ollama.ps1'
+if (Test-Path $updateSrc) {
+    if ((Resolve-Path $updateSrc).Path -ne $updateDst) { Copy-Item $updateSrc $updateDst -Force }
+} elseif ($ScheduleUpdates) {
+    Write-Warning 'Update-Ollama.ps1 not found next to this script; skipping the scheduled task.'
+    $ScheduleUpdates = $false
+}
+if ($ScheduleUpdates) {
+    Step 'Registering weekly update task (Sunday 04:00)'
+    $a = New-ScheduledTaskAction -Execute 'powershell.exe' `
+        -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$updateDst`" -UpdateModels"
+    $t = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 4am
+    Register-ScheduledTask -TaskName 'OllamaUpdate' -Action $a -Trigger $t `
+        -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
+}
+
+# --- Models -----------------------------------------------------------------
+foreach ($m in $Models) {
+    Step "Pulling $m"
+    & (Join-Path $current 'ollama.exe') pull $m
+}
+
+# --- GPU check --------------------------------------------------------------
+Step 'Done'
+$lan = (Get-NetIPAddress -AddressFamily IPv4 |
+        Where-Object { $_.PrefixOrigin -in 'Dhcp', 'Manual' -and $_.IPAddress -notlike '169.254*' } |
+        Select-Object -First 1).IPAddress
+Write-Host "API:    http://${lan}:$port"
+Write-Host "Logs:   $logDir\ollama.log"
+Write-Host "Models: $modelDir"
+if (Select-String -Path (Join-Path $logDir 'ollama.log') -Pattern 'library=cuda' -Quiet) {
+    Write-Host 'GPU:    CUDA detected' -ForegroundColor Green
+} else {
+    Write-Warning "No CUDA line found in the log yet. Check '$logDir\ollama.log' for 'inference compute' after the first request."
+}
