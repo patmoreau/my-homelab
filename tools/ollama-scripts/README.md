@@ -14,7 +14,7 @@ Standalone Ollama running as a Windows service (via NSSM) on the gaming PC, so i
 From an elevated PowerShell, in this folder:
 
 ```powershell
-.\Install-Ollama.ps1 -LanSubnet 192.168.1.0/24 -Models qwen3:8b -DisableSleep -ScheduleUpdates
+.\Install-Ollama.ps1 -LanSubnet 192.168.8.0/24 -Models qwen3-vl:8b-instruct -DisableSleep -ScheduleUpdates
 ```
 
 Quit and uninstall the Ollama tray app first if it's installed. Running the script again is safe.
@@ -46,7 +46,7 @@ Start-Service Ollama
 nssm stop Ollama    # free the GPU for gaming
 nssm start Ollama
 Get-Content C:\ollama\logs\ollama.log -Tail 50 -Wait
-ollama run qwen3:8b   # any user, new terminal; the CLI talks to the service
+ollama run qwen3-vl:8b-instruct   # any user, new terminal; the CLI talks to the service
 ```
 
 Never run `ollama serve` or the tray app as a user: they fight the service for port 11434.

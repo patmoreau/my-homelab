@@ -14,10 +14,10 @@
   Safe to run again: it reuses what already exists and reapplies the settings.
 
 .PARAMETER LanSubnet
-  Subnet(s) allowed through the firewall to port 11434, e.g. 192.168.1.0/24.
+  Subnet(s) allowed through the firewall to port 11434, e.g. 192.168.8.0/24 (the homelab LAN, so Mealie on lxc-tools can reach it).
 
 .PARAMETER Models
-  Models to pull after install, e.g. -Models qwen3:8b,nomic-embed-text
+  Models to pull after install, e.g. -Models qwen3-vl:8b-instruct,nomic-embed-text
 
 .PARAMETER KeepAlive
   How long a model stays in VRAM after the last request (default 5m).
@@ -29,7 +29,7 @@
   Register a weekly scheduled task (Sunday 04:00, SYSTEM) running Update-Ollama.ps1.
 
 .EXAMPLE
-  .\Install-Ollama.ps1 -LanSubnet 192.168.1.0/24 -Models qwen3:8b -DisableSleep -ScheduleUpdates
+  .\Install-Ollama.ps1 -LanSubnet 192.168.8.0/24 -Models qwen3-vl:8b-instruct -DisableSleep -ScheduleUpdates
 #>
 param(
     [Parameter(Mandatory)][string[]]$LanSubnet,

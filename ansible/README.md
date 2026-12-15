@@ -1460,7 +1460,12 @@ AI features use Ollama on the gaming PC (`ollama_host`/`ollama_port` in `group_v
 installed by `tools/ollama-scripts`). The provider lives in Mealie's database, not the env file:
 the `OPENAI_*` variables are only read once by the migration that created the AI provider table.
 Set it in **Group Settings → AI Providers**: base URL `http://192.168.8.154:11434/v1`, any API key,
-model `qwen2.5vl:7b` (handles photos too), then pick it as **Default Provider** and image provider.
+model `qwen3-vl:8b-instruct` (reads photos too), timeout `300`, then pick it as **Default
+Provider** and image provider. Use the `-instruct` tag: `qwen2.5vl:7b` and the default
+(thinking) `qwen3-vl:8b` both ran out of tokens on a photo import, reasoning or adding
+commentary until the 8192-token context filled (`LengthFinishReasonError`); the instruct
+model transcribed the same photo in 466 tokens / 22 s. Ollama serves one request at a time,
+so a stuck import makes later AI calls time out: `Restart-Service Ollama` on the PC clears it.
 While the PC is off or Ollama is stopped, only the AI features fail.
 
 ## Homepage (lxc-tools)
