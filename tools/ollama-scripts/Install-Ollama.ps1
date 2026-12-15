@@ -59,6 +59,22 @@ function Invoke-Nssm {
     }
 }
 
+# Stop-Service blocks forever when the nssm wrapper hangs in STOP_PENDING.
+# Wait 30s, then kill the service's process tree.
+function Stop-OllamaService {
+    $svc = Get-Service $service -ErrorAction SilentlyContinue
+    if (-not $svc -or $svc.Status -eq 'Stopped') { return }
+    try { $svc.Stop() } catch {}   # already stopping, or not accepting stop yet
+    try {
+        $svc.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
+    } catch {
+        $svcPid = (Get-CimInstance Win32_Service -Filter "Name='$service'").ProcessId
+        Write-Warning "Service did not stop within 30s; killing process tree $svcPid."
+        if ($svcPid) { taskkill /PID $svcPid /T /F | Out-Null }
+        $svc.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(15))
+    }
+}
+
 # --- Pre-flight -------------------------------------------------------------
 Step 'Checking for other Ollama instances'
 $svcExists = [bool](Get-Service $service -ErrorAction SilentlyContinue)
@@ -102,7 +118,7 @@ if ((Resolve-Path $nssm).Path -ne $nssmLocal) {
     $same = (Test-Path $nssmLocal) -and
             (Get-FileHash $nssm).Hash -eq (Get-FileHash $nssmLocal).Hash
     if (-not $same) {
-        if ($svcExists) { Stop-Service $service -ErrorAction SilentlyContinue }
+        if ($svcExists) { Stop-OllamaService }
         Copy-Item $nssm $nssmLocal -Force
     }
 }
@@ -132,7 +148,7 @@ if (Test-Path (Join-Path $target 'ollama.exe')) {
 
 # --- Service ----------------------------------------------------------------
 Step 'Configuring the service'
-if ($svcExists) { Stop-Service $service -ErrorAction SilentlyContinue }
+if ($svcExists) { Stop-OllamaService }
 if (Test-Path $current) { (Get-Item $current).Delete() }   # junction only
 New-Item -ItemType Junction -Path $current -Target $target | Out-Null
 

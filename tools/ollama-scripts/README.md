@@ -29,6 +29,8 @@ C:\ollama\Update-Ollama.ps1 -UpdateModels # also re-pull installed models
 
 `-ScheduleUpdates` registers the `OllamaUpdate` task (Sundays 04:00, SYSTEM).
 
+If the service is already on the latest version but not answering, the update script restarts it instead. Both scripts kill the service's process tree if a stop hangs for more than 30 s.
+
 ## Rollback
 
 ```powershell

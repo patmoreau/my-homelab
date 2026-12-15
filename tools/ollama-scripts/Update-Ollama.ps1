@@ -31,6 +31,22 @@ $current  = Join-Path $root 'current'
 $service  = 'Ollama'
 $api      = 'http://localhost:11434'
 
+# Stop-Service blocks forever when the nssm wrapper hangs in STOP_PENDING.
+# Wait 30s, then kill the service's process tree.
+function Stop-OllamaService {
+    $svc = Get-Service $service -ErrorAction SilentlyContinue
+    if (-not $svc -or $svc.Status -eq 'Stopped') { return }
+    try { $svc.Stop() } catch {}   # already stopping, or not accepting stop yet
+    try {
+        $svc.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
+    } catch {
+        $svcPid = (Get-CimInstance Win32_Service -Filter "Name='$service'").ProcessId
+        Write-Warning "Service did not stop within 30s; killing process tree $svcPid."
+        if ($svcPid) { taskkill /PID $svcPid /T /F | Out-Null }
+        $svc.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(15))
+    }
+}
+
 function Get-RunningVersion {
     try { (Invoke-RestMethod "$api/api/version" -TimeoutSec 5).version } catch { $null }
 }
@@ -45,7 +61,7 @@ function Wait-Healthy([string]$expected) {
 }
 
 function Switch-Version([string]$target) {
-    Stop-Service $service
+    Stop-OllamaService
     if (Test-Path $current) { (Get-Item $current).Delete() }   # removes the junction only, not its target
     New-Item -ItemType Junction -Path $current -Target $target | Out-Null
     Start-Service $service
@@ -56,10 +72,18 @@ $release = Invoke-RestMethod 'https://api.github.com/repos/ollama/ollama/release
     -Headers @{ 'User-Agent' = 'Update-Ollama' }
 $latest = $release.tag_name.TrimStart('v')
 $running = Get-RunningVersion
-Write-Host "Running: $running   Latest: $latest"
+$active  = if (Test-Path $current) { Split-Path @((Get-Item $current).Target)[0] -Leaf } else { $null }
+Write-Host "Running: $running   Active: $active   Latest: $latest"
 
 if ($running -eq $latest) {
     Write-Host 'Already up to date.'
+} elseif ($active -eq $latest) {
+    # Already on the latest version but not answering: restart, don't "update".
+    Write-Warning "Active version is $latest but the API is not answering; restarting the service."
+    Stop-OllamaService
+    Start-Service $service
+    if (-not (Wait-Healthy $latest)) { throw "Ollama $latest did not come back; check C:\ollama\logs." }
+    Write-Host "Ollama $latest is up."
 } else {
     $asset = $release.assets | Where-Object name -eq 'ollama-windows-amd64.zip'
     if (-not $asset) { throw 'ollama-windows-amd64.zip not found in the latest release.' }
