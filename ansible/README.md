@@ -1457,9 +1457,11 @@ First boot creates the default admin `changeme@example.com` / `MyPassword`; chan
 immediately. The blackbox probe targets `/api/app/about`, the image's own healthcheck path.
 
 AI features use Ollama on the gaming PC (`ollama_host`/`ollama_port` in `group_vars/all/main.yaml`,
-installed by `tools/ollama-scripts`) through its OpenAI-compatible `/v1` API, model
-`qwen2.5vl:7b` (handles photos too). `OPENAI_REQUEST_TIMEOUT=300` covers loading the model
-into VRAM after it idles out. While the PC is off or Ollama is stopped, only the AI features fail.
+installed by `tools/ollama-scripts`). The provider lives in Mealie's database, not the env file:
+the `OPENAI_*` variables are only read once by the migration that created the AI provider table.
+Set it in **Group Settings → AI Providers**: base URL `http://192.168.8.154:11434/v1`, any API key,
+model `qwen2.5vl:7b` (handles photos too), then pick it as **Default Provider** and image provider.
+While the PC is off or Ollama is stopped, only the AI features fail.
 
 ## Homepage (lxc-tools)
 
