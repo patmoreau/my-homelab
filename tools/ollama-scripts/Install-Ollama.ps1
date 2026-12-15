@@ -51,6 +51,14 @@ $api      = "http://localhost:$port"
 
 function Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
 
+# Native exes don't honour $ErrorActionPreference: check the exit code ourselves.
+function Invoke-Nssm {
+    $out = & $nssm @args 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) {
+        throw "nssm $($args -join ' ') failed (exit $LASTEXITCODE): $($out -replace '\0', '')"
+    }
+}
+
 # --- Pre-flight -------------------------------------------------------------
 Step 'Checking for other Ollama instances'
 $svcExists = [bool](Get-Service $service -ErrorAction SilentlyContinue)
@@ -76,6 +84,15 @@ if (-not $nssm) {
     $nssm = (Get-Command nssm.exe -ErrorAction SilentlyContinue).Source
 }
 if (-not $nssm) { throw 'nssm.exe not found after install. Install NSSM manually and re-run.' }
+# Copy the real binary, not a launcher: winget's Links entry is a symlink, and
+# Chocolatey's bin\nssm.exe is a shim that finds ..\lib\NSSM\tools\nssm.exe by relative path.
+$item = Get-Item $nssm
+if ($item.LinkType -and $item.Target) {
+    $nssm = [IO.Path]::GetFullPath([IO.Path]::Combine($item.DirectoryName, @($item.Target)[0]))
+}
+$chocoRoot = if ($env:ChocolateyInstall) { $env:ChocolateyInstall } else { 'C:\ProgramData\chocolatey' }
+$chocoNssm = Join-Path $chocoRoot 'lib\NSSM\tools\nssm.exe'
+if ($nssm -like (Join-Path $chocoRoot 'bin\*') -and (Test-Path $chocoNssm)) { $nssm = $chocoNssm }
 # Keep a copy next to Ollama so the service never depends on a per-user winget path.
 $nssmLocal = Join-Path $root 'nssm.exe'
 New-Item -ItemType Directory -Force -Path $root | Out-Null
@@ -110,26 +127,36 @@ if ($svcExists) { Stop-Service $service -ErrorAction SilentlyContinue }
 if (Test-Path $current) { (Get-Item $current).Delete() }   # junction only
 New-Item -ItemType Junction -Path $current -Target $target | Out-Null
 
-if (-not $svcExists) { & $nssm install $service (Join-Path $current 'ollama.exe') serve | Out-Null }
-& $nssm set $service Application (Join-Path $current 'ollama.exe')        | Out-Null
-& $nssm set $service AppParameters serve                                   | Out-Null
-& $nssm set $service AppDirectory $current                                 | Out-Null
-& $nssm set $service DisplayName 'Ollama'                                  | Out-Null
-& $nssm set $service Description 'Ollama LLM server (standalone, managed by Install/Update-Ollama.ps1)' | Out-Null
-& $nssm set $service Start SERVICE_AUTO_START                              | Out-Null
-& $nssm set $service AppEnvironmentExtra `
+if (-not (Test-Path (Join-Path $current 'ollama.exe'))) { throw "ollama.exe not found in $target" }
+if (-not $svcExists) { Invoke-Nssm install $service (Join-Path $current 'ollama.exe') serve }
+Invoke-Nssm set $service Application (Join-Path $current 'ollama.exe')
+Invoke-Nssm set $service AppParameters serve
+Invoke-Nssm set $service AppDirectory $current
+Invoke-Nssm set $service DisplayName 'Ollama'
+Invoke-Nssm set $service Description 'Ollama LLM server (standalone, managed by Install/Update-Ollama.ps1)'
+Invoke-Nssm set $service Start SERVICE_AUTO_START
+Invoke-Nssm set $service AppEnvironmentExtra `
     "OLLAMA_HOST=0.0.0.0:$port" `
     "OLLAMA_MODELS=$modelDir" `
-    "OLLAMA_KEEP_ALIVE=$KeepAlive"                                         | Out-Null
-& $nssm set $service AppStdout (Join-Path $logDir 'ollama.log')            | Out-Null
-& $nssm set $service AppStderr (Join-Path $logDir 'ollama.log')            | Out-Null
-& $nssm set $service AppRotateFiles 1                                      | Out-Null
-& $nssm set $service AppRotateOnline 1                                     | Out-Null
-& $nssm set $service AppRotateBytes 10485760                               | Out-Null
-& $nssm set $service AppExit Default Restart                               | Out-Null
-& $nssm set $service AppRestartDelay 5000                                  | Out-Null
+    "OLLAMA_KEEP_ALIVE=$KeepAlive"
+Invoke-Nssm set $service AppStdout (Join-Path $logDir 'ollama.log')
+Invoke-Nssm set $service AppStderr (Join-Path $logDir 'ollama.log')
+Invoke-Nssm set $service AppRotateFiles 1
+Invoke-Nssm set $service AppRotateOnline 1
+Invoke-Nssm set $service AppRotateBytes 10485760
+Invoke-Nssm set $service AppExit Default Restart
+Invoke-Nssm set $service AppRestartDelay 5000
 
 Start-Service $service
+
+# --- PATH -------------------------------------------------------------------
+# Put the CLI on the machine PATH so every user can run `ollama`. The junction
+# keeps this entry valid across updates.
+$machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+if (($machinePath -split ';' | ForEach-Object { $_.TrimEnd('\') }) -notcontains $current) {
+    Step "Adding $current to the machine PATH"
+    [Environment]::SetEnvironmentVariable('Path', $machinePath.TrimEnd(';') + ";$current", 'Machine')
+}
 
 # --- Firewall ---------------------------------------------------------------
 Step "Allowing TCP $port from $($LanSubnet -join ', ')"

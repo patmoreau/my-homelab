@@ -5,7 +5,7 @@ Standalone Ollama running as a Windows service (via NSSM) on the gaming PC, so i
 | Path | Purpose |
 |---|---|
 | `C:\ollama\versions\<x.y.z>\` | One folder per release |
-| `C:\ollama\current` | Junction → active version (the service runs this) |
+| `C:\ollama\current` | Junction → active version (the service runs this); on the machine `PATH` |
 | `C:\ollama\models` | `OLLAMA_MODELS` |
 | `C:\ollama\logs\ollama.log` | Service log (rotated at 10 MB) |
 
@@ -18,6 +18,7 @@ From an elevated PowerShell, in this folder:
 ```
 
 Quit and uninstall the Ollama tray app first if it's installed. Running the script again is safe.
+NSSM from winget or Chocolatey both work: the script copies the real `nssm.exe` (not the shim) to `C:\ollama`.
 
 ## Update
 
@@ -43,6 +44,9 @@ Start-Service Ollama
 nssm stop Ollama    # free the GPU for gaming
 nssm start Ollama
 Get-Content C:\ollama\logs\ollama.log -Tail 50 -Wait
+ollama run qwen3:8b   # any user, new terminal; the CLI talks to the service
 ```
+
+Never run `ollama serve` or the tray app as a user: they fight the service for port 11434.
 
 Clients (Mealie, Home Assistant): `http://<pc-ip>:11434`. There is no login, so keep it on the LAN or behind Traefik + Pocket ID.
