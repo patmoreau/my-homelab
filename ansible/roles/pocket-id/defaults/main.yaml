@@ -6,3 +6,10 @@ pocket_id_app_url: 'https://{{ pocket_id_domain }}'
 
 # User the v3 image runs as (distroless nonroot). Owns the data and cache dirs.
 pocket_id_uid: 65532
+
+# How long a Pocket ID sign-in lasts, in minutes (SESSION_DURATION, 1..525600). Absolute,
+# counted from the passkey sign-in, not sliding. The default of 1440 (1 day) meant a fresh
+# passkey prompt every day. 7 days applies only when the user answers "Stay signed in" on
+# the prompt after sign-in (the trusted-computer case); "Don't stay signed in" still ends
+# the session at browser close or after 20 idle minutes (enforced since v3.2.0).
+pocket_id_session_duration: 10080

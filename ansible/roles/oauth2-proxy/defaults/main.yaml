@@ -21,7 +21,11 @@ oauth2_proxy_session_store_port: 6379
 # _refresh must stay well below _expire, and offline_access below is what makes it work —
 # without a refresh token oauth2-proxy drops the session at each refresh instead,
 # turning _refresh into a forced re-login interval.
-oauth2_proxy_cookie_expire: '24h'
+# 720h (30 days) matches Pocket ID's refresh-token lifetime. The hourly refresh renews it
+# server to server, independent of the 7-day Pocket ID browser session
+# (pocket_id_session_duration). At 24h a night plus a morning away was enough to drop
+# the session and land on the passkey prompt.
+oauth2_proxy_cookie_expire: '720h'
 oauth2_proxy_cookie_refresh: '1h'
 # groups: Pocket ID puts the user's group names in the `groups` claim only for this scope.
 oauth2_proxy_scope: 'openid email profile groups offline_access'
