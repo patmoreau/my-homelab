@@ -853,8 +853,9 @@ alert is scoped to that job.
 `*.moreaulab.ca` resolves to Traefik inside the house (split DNS), so a public probe of a
 moreaulab.ca host never crosses the tunnel. `essere.ca` and `drifterapps.app` resolve to
 Cloudflare, so every probe in this job goes through cloudflared; together they are the
-in-house check that the tunnel is carrying traffic. `photos.moreaulab.ca` and the other
-moreaulab.ca tunnel hostnames cannot be checked from inside the house this way.
+in-house check that the tunnel is carrying traffic. The only moreaulab.ca host left on
+the tunnel is `analytics.moreaulab.ca`, which cannot be checked from inside the house this
+way.
 
 ## Site analytics (Umami)
 
@@ -994,6 +995,27 @@ Not automated (Cloudflare and Immich UI):
 
 Image pinned to an exact tag; Renovate bumps it. Upstream asks for Immich v3.4.3 or newer.
 
+## Remote access: Tailscale and the Cloudflare tunnel
+
+Two ways in from outside the house, both ending at Traefik on lxc-gateway.
+
+- **Cloudflare tunnel (`cloudflare` role): anonymous public visitors only.** Hostnames,
+  all `https://traefik:443` with *No TLS Verify*: `essere.ca`, `admin.essere.ca`,
+  `holefeeder.drifterapps.app`, `holefeeder-admin.drifterapps.app`,
+  `powersync.drifterapps.app`, `analytics.moreaulab.ca` (Umami tracker for essere.ca) and
+  `photos.clanmoreau.ca` (Immich share links). Hostnames and their DNS records are set by
+  hand in the Cloudflare dashboard.
+- **Tailscale: everyone in the household.** The Flint 2 router (`GL-MT6000`) is the
+  tailnet's subnet router for `192.168.8.0/24`; no LXC runs Tailscale. Tailnet split DNS
+  sends `moreaulab.ca` to the router (`100.106.110.43`), which answers `*.moreaulab.ca`
+  with Traefik (`192.168.8.40`), so every URL is the same at home and away. Family phones
+  run the Tailscale app; Pocket ID groups still decide which apps each person sees.
+
+A new `*.moreaulab.ca` service gets **no** tunnel hostname: it is reachable on the LAN and
+over Tailscale by default. Use the tunnel only for something anonymous visitors must
+open. `photos`, `id` and `auth.moreaulab.ca` left the tunnel on 2026-12-19, once family
+phones were on Tailscale.
+
 ## Traefik reverse proxy
 
 The `traefik` role runs on `lxc-gateway` and terminates TLS for all `*.moreaulab.ca`
@@ -1115,9 +1137,10 @@ Pocket ID client settings (Administration → Clients, name `Moreau Lab` — the
 | Public client | Off (confidential: client secret + PKCE S256) |
 | Allowed user groups | `homelab-admins` (display name; its name is `homelab_admins`) |
 
-`auth.moreaulab.ca` needs a Cloudflare DNS record and a tunnel ingress hostname like every
-other service; its own router is deliberately **not** authenticated, since that is where
-the Pocket ID callback lands.
+`auth.moreaulab.ca` is LAN and Tailscale only, like the apps it gates (see
+[Remote access](#remote-access-tailscale-and-the-cloudflare-tunnel)); it has no tunnel
+hostname. Its own router is deliberately **not** authenticated, since that is where the
+Pocket ID callback lands.
 
 ### Entrypoints
 
@@ -1161,10 +1184,9 @@ every app that speaks OIDC is to follow, so no homelab login needs a password.
 - **No `oauth2-auth`** on its router: it is the identity provider, so gating it behind
   oauth2-proxy would loop, and OIDC clients call its token and userinfo endpoints without a
   browser session.
-- **Public hostname:** phones off the LAN must reach it to sign in, so `id.moreaulab.ca`
-  needs a tunnel ingress hostname in the Cloudflare dashboard (service `http://traefik`,
-  like `auth.moreaulab.ca`). No `blackbox_public` probe: moreaulab.ca resolves to Traefik
-  inside the house, so it would never cross the tunnel (see the probe section).
+- **Reachability:** LAN and Tailscale only. Phones off the Wi-Fi sign in over Tailscale,
+  whose split DNS resolves `id.moreaulab.ca` to Traefik like at home. No tunnel hostname
+  and no `blackbox_public` probe.
 - **Data + backup:** SQLite DB, signing keys and uploads under `/opt/docker/pocket-id/data`
   on the rootfs (lxc-gateway has no `/data`). It is the only copy of every passkey and OIDC
   client, so `host_vars/lxc-gateway.yaml` points `proxmox-backup-client` at it (archive
@@ -1713,8 +1735,8 @@ cookie, which the browser sends here too. Its sessions share the Valkey store in
 Pocket ID client `Maison`: callback `https://maison.moreaulab.ca/oauth2/callback`, launch
 URL `https://maison.moreaulab.ca`, confidential + PKCE, allowed groups `homelab-admins` +
 `homelab-family`. Not automated: the local DNS name (→ `192.168.8.40`, like the other
-`*.moreaulab.ca` names) and, for phones off the Wi-Fi, a Cloudflare tunnel ingress
-hostname (service `http://traefik`) with its DNS record.
+`*.moreaulab.ca` names). Phones off the Wi-Fi reach it over Tailscale; it has no tunnel
+hostname.
 
 ## Home Assistant Matter Hub (lxc-homeassistant)
 
