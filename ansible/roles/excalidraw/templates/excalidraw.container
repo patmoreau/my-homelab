@@ -13,6 +13,12 @@ Volume=/data/excalidraw:/data
 EnvironmentFile=/opt/docker/excalidraw/excalidraw.env
 
 [Service]
+# The canvas locks its data dir with an owner file naming its pid. In a container that pid
+# is always 1, so a lock left by an unclean stop (LXC reboot, power cut) looks alive to the
+# next start and the server refuses to boot: "Canvas data directory is already owned by
+# process 1". systemd runs a single instance of this unit, so a lock present before start
+# is always stale — clear it.
+ExecStartPre=/bin/rm -rf /data/excalidraw/canvas-state.lock
 Restart=always
 
 [Install]

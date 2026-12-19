@@ -1274,6 +1274,11 @@ PNG/SVG rendering. Claude draws, the browser shows it live, and you can edit the
   image user; lxc-design has no idmap, so the role creates it). It holds `canvas-state-v1.json`,
   `blobs/` (images) and named snapshots. Every change is written before it is acknowledged, so
   a restart keeps the scene. Covered by the lxc-design PBS job on `/data`.
+- **Stale lock cleared on start.** The canvas locks the data dir with an owner file naming
+  its pid, which is always `1` in a container. After an unclean stop (LXC reboot, power cut)
+  the next start sees "process 1" alive and refuses: `Canvas data directory is already owned
+  by process 1`, crash-looping until systemd gives up. The unit's `ExecStartPre` removes
+  `canvas-state.lock` first — safe, since systemd runs one instance of the unit.
 - **One shared canvas.** There is a single scene, not a file list. Keep finished diagrams as
   files: Claude exports them to `docs/diagrams/*.excalidraw` in this repo, and `import` loads
   one back for editing. Use named snapshots (`snapshot`) before large changes.
