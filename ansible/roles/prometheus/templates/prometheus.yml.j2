@@ -85,6 +85,9 @@ scrape_configs:
       - targets: ['http://{{ hostvars["lxc-immich"]["ansible_host"] }}:2283/api/server/ping']
         labels:
           service: 'immich'
+      - targets: ['http://{{ hostvars["lxc-immich"]["ansible_host"] }}:3000/share/healthcheck']
+        labels:
+          service: 'immich-public-proxy'
       - targets: ['http://{{ hostvars["lxc-design"]["ansible_host"] }}:9001']
         labels:
           service: 'penpot'
@@ -216,6 +219,11 @@ scrape_configs:
       # *.moreaulab.ca resolves to Traefik inside the house (split DNS), so a probe of those
       # never touches the tunnel. essere.ca and drifterapps.app resolve to Cloudflare, so
       # every target in this job goes through cloudflared.
+      # clanmoreau.ca also resolves to Cloudflare, so this one crosses the tunnel too. The
+      # healthcheck fails when the proxy cannot reach Immich.
+      - targets: ['https://photos.clanmoreau.ca/share/healthcheck']
+        labels:
+          service: 'immich-public-proxy-public'
       - targets: ['https://holefeeder.drifterapps.app/gateway/healthz']
         labels:
           service: 'holefeeder-public'

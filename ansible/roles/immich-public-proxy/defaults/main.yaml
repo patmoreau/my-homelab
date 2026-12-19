@@ -1,0 +1,11 @@
+# Public URL of the share proxy. Immich's "External domain" setting must match it, so the
+# share links Immich creates point here instead of at the private photos.moreaulab.ca.
+immich_public_proxy_public_url: "https://photos.clanmoreau.ca"
+# Immich as the proxy reaches it: the bridge IP of immich_postgres, which owns the shared
+# netns and port 2283 (see roles/immich). Going through the LXC's LAN IP would hairpin
+# through podman's DNAT instead.
+immich_public_proxy_immich_url: "http://10.88.0.241:2283"
+# Proxies allowed to set X-Forwarded-For: Traefik (lxc-gateway) and cloudflared, which
+# reaches Traefik from the podman bridge. Anyone else connecting to :3000 directly is
+# taken at their own address, so the per-IP wrong-password limit cannot be spoofed.
+immich_public_proxy_trust_proxy: "{{ hostvars['lxc-gateway']['ansible_host'] }}, 10.0.0.0/8"

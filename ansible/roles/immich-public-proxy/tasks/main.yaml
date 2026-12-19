@@ -1,0 +1,8 @@
+- name: Create directory
+  ansible.builtin.file:
+    path: "{{ docker_compose_dir }}/immich-public-proxy"
+    state: directory
+    mode: "0755"
+
+- name: Deploy via Podman Quadlet
+  ansible.builtin.include_tasks: podman.yaml

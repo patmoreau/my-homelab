@@ -1,0 +1,20 @@
+# Public share links for Immich, served by Immich Public Proxy on lxc-immich. Reached only
+# through the Cloudflare tunnel (photos.clanmoreau.ca resolves to Cloudflare everywhere).
+# No oauth2-auth middleware: visitors are anonymous by design, and the proxy itself only
+# answers for links shared in Immich. Immich (login, API, library) stays on
+# photos.moreaulab.ca and is never routed from this host.
+http:
+  routers:
+    immich-public-proxy:
+      rule: "Host(`photos.clanmoreau.ca`)"
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: cloudflare
+      service: immich-public-proxy
+
+  services:
+    immich-public-proxy:
+      loadBalancer:
+        servers:
+          - url: "http://{{ hostvars['lxc-immich']['ansible_host'] }}:3000"

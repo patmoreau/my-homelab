@@ -90,6 +90,16 @@
           fields: ['photos', 'videos', 'storage']
           version: 2
 
+    - Photo Shares:
+        icon: immich.png
+        href: https://photos.clanmoreau.ca
+        server: lxc-immich
+        container: immich-public-proxy
+        description: Public share links (Immich Public Proxy)
+        proxmoxNode: homelab
+        proxmoxVMID: 116
+        proxmoxType: lxc
+
     - Book Orbit:
         icon: sh-bookorbit.png
         href: https://books.moreaulab.ca

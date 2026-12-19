@@ -30,7 +30,7 @@ diagram in the same change (see the Diagram Update Rule in `AGENTS.md`).
 | lxc-monitoring    | 113  | 192.168.8.43 | Prometheus, Loki, Grafana, Blackbox exporter, PVE exporter                                    |
 | lxc-tools         | 114  | 192.168.8.44 | Homepage dashboards (home, maison), Mealie                                                    |
 | lxc-vault         | 115  | 192.168.8.45 | Vaultwarden (Bitwarden-compatible)                                                            |
-| lxc-immich        | 116  | 192.168.8.46 | Immich photo management                                                                       |
+| lxc-immich        | 116  | 192.168.8.46 | Immich photo management, Immich Public Proxy (public share links)                             |
 | lxc-homeassistant | 117  | 192.168.8.47 | Home Assistant, Matter Hub (eth2: IoT network 192.168.10.x via VLAN 10)                       |
 | lxc-pbs           | 118  | 192.168.8.48 | Proxmox Backup Server (Debian 13)                                                             |
 | lxc-holefeeder    | 119  | 192.168.8.49 | Holefeeder (API, web, Postgres, PowerSync), GitHub runner                                     |
@@ -108,6 +108,7 @@ The following services are configured in this homelab:
 | **Sonarr**          | [sonarr.moreaulab.ca](https://sonarr.moreaulab.ca)                   | Series library manager; sends downloads to Transmission               |
 | **Prowlarr**        | [prowlarr.moreaulab.ca](https://prowlarr.moreaulab.ca)               | Indexer manager; syncs its indexer list into Radarr and Sonarr        |
 | **Immich**          | [photos.moreaulab.ca](https://photos.moreaulab.ca)                   | Self-hosted photo and video management                                |
+| **Photo shares**    | [photos.clanmoreau.ca](https://photos.clanmoreau.ca)                 | Public Immich share links only (Immich Public Proxy, tunnel)          |
 | **Penpot**          | [penpot.moreaulab.ca](https://penpot.moreaulab.ca)                   | Design tool, LAN/Tailscale only, invite-only                          |
 | **Vaultwarden**     | [vault.moreaulab.ca](https://vault.moreaulab.ca)                     | Bitwarden-compatible password manager, LAN/Tailscale only             |
 | **Grafana**         | [grafana.moreaulab.ca](https://grafana.moreaulab.ca)                 | Metrics and log dashboards (Prometheus + Loki)                        |

@@ -797,6 +797,7 @@ The `blackbox_exporter` role probes the following HTTP endpoints every 15 s and 
 | Seerr | `http://192.168.8.41:5055/api/v1/status` |
 | Jellyfin | `http://192.168.8.41:8096` |
 | Immich | `http://192.168.8.46:2283/api/server/ping` |
+| Immich Public Proxy | `http://192.168.8.46:3000/share/healthcheck` |
 | Home Assistant | `http://192.168.8.47:8123` |
 | Homepage | `http://192.168.8.44:3000` |
 | Homepage (maison) | `http://192.168.8.44:3001` — `service: homepage-maison` |
@@ -841,6 +842,7 @@ A second job, `blackbox_public`, probes the **public** URLs instead of container
 |---------|-----------------|
 | Essere site | `https://essere.ca` |
 | Essere admin | `https://admin.essere.ca` |
+| Immich Public Proxy | `https://photos.clanmoreau.ca/share/healthcheck` |
 | Holefeeder | `https://holefeeder.drifterapps.app/gateway/healthz` |
 
 The split matters. The internal job only proves a container is listening; it stays green
@@ -953,6 +955,44 @@ base64 -i ~/.ssh/id_ed25519_qnap_monitor | tr -d '\n'
 ```
 
 The `immich` role also supports a configurable render gid via `immich_render_gid` (default `993`) to match hosts where `render` is not `993`.
+
+## Immich Public Proxy (lxc-immich)
+
+Public share links for Immich without exposing Immich itself. The
+`immich-public-proxy` role runs
+[Immich Public Proxy](https://github.com/alangrainger/immich-public-proxy) next to Immich
+on `lxc-immich`. It is stateless and read-only: it answers only for albums and assets
+shared with a link in Immich, and has no route to Immich's login, API or library
+(`/api/*` and `/auth/*` return 404 through it).
+
+- **URL:** `https://photos.clanmoreau.ca`, public through the Cloudflare tunnel. Traefik
+  router `conf.d/immich-public-proxy.yaml.j2`, no `oauth2-auth` (visitors are anonymous by
+  design). Immich itself stays on `photos.moreaulab.ca`.
+- **Container:** Quadlet `immich-public-proxy.service`, bridge IP `10.88.0.242`, published
+  on `:3000` for Traefik. `ReadOnly=true`, `DropCapability=ALL`, `NoNewPrivileges=true`,
+  runs as the image's `node` user. It reaches Immich at `http://10.88.0.241:2283`
+  (`immich_postgres` owns the shared netns and port 2283).
+- **Config:** `templates/config.json.j2` is upstream's full default, mounted read-only over
+  `/app/config.json`, with two changes: `allowDownload: 1` (downloads follow each share's
+  own setting in Immich) and `trustProxy` set to Traefik's IP plus `10.0.0.0/8`
+  (cloudflared), so the per-IP wrong-password limit sees real visitor addresses and a
+  direct LAN caller on `:3000` cannot spoof `X-Forwarded-For`. `PUBLIC_BASE_URL` makes the
+  `og:image` link previews absolute https URLs.
+- **Backup:** nothing to back up; the proxy stores no data.
+- **Monitoring:** `blackbox` probes `:3000/share/healthcheck` (fails when the proxy cannot
+  reach Immich) and `blackbox_public` probes the same path on `photos.clanmoreau.ca`.
+
+Not automated (Cloudflare and Immich UI):
+
+1. Tunnel public hostname `photos.clanmoreau.ca` → `https://traefik:443`, *No TLS Verify*
+   on, like the other hostnames; it creates the proxied CNAME in the `clanmoreau.ca` zone.
+2. Cache rule on `clanmoreau.ca`: bypass cache when the URI path matches
+   `/share/video/*`, `/share/*/download` or `/s/*/download`. Without it videos and zip
+   downloads can fail through Cloudflare.
+3. Immich → Administration → Settings → Server Settings → **External domain** =
+   `https://photos.clanmoreau.ca`, so new share links point at the proxy.
+
+Image pinned to an exact tag; Renovate bumps it. Upstream asks for Immich v3.4.3 or newer.
 
 ## Traefik reverse proxy
 

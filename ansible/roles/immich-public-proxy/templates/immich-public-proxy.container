@@ -1,0 +1,22 @@
+[Unit]
+Description=Immich Public Proxy (serves shared Immich links only)
+After=immich-server.service
+Wants=immich-server.service
+
+[Container]
+ContainerName=immich-public-proxy
+Image=docker.io/alangrainger/immich-public-proxy:4.3.0
+IP=10.88.0.242
+PublishPort=3000:3000
+EnvironmentFile=/opt/docker/immich-public-proxy/immich-public-proxy.env
+Volume=/opt/docker/immich-public-proxy/config.json:/app/config.json:ro
+# Stateless and writes nothing at runtime, so it runs locked down like upstream's compose.
+ReadOnly=true
+DropCapability=ALL
+NoNewPrivileges=true
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

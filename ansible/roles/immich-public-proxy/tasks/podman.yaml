@@ -1,0 +1,33 @@
+- name: Ensure Quadlet directory exists
+  ansible.builtin.file:
+    path: /etc/containers/systemd
+    state: directory
+    mode: "0755"
+
+- name: Create immich-public-proxy env file
+  ansible.builtin.template:
+    src: immich-public-proxy.env.j2
+    dest: "{{ docker_compose_dir }}/immich-public-proxy/immich-public-proxy.env"
+    mode: "0600"
+  register: immich_public_proxy_env
+
+- name: Create immich-public-proxy config
+  # Mounted read-only over /app/config.json; the image runs as the unprivileged node user.
+  ansible.builtin.template:
+    src: config.json.j2
+    dest: "{{ docker_compose_dir }}/immich-public-proxy/config.json"
+    mode: "0644"
+  register: immich_public_proxy_config
+
+- name: Deploy immich-public-proxy Quadlet unit
+  ansible.builtin.template:
+    src: immich-public-proxy.container
+    dest: /etc/containers/systemd/immich-public-proxy.container
+    mode: "0644"
+  register: immich_public_proxy_quadlet
+
+- name: Start immich-public-proxy
+  ansible.builtin.systemd:
+    name: immich-public-proxy.service
+    state: "{{ 'restarted' if (immich_public_proxy_quadlet.changed or immich_public_proxy_env.changed or immich_public_proxy_config.changed) else 'started' }}"
+    daemon_reload: true

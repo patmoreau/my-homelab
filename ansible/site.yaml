@@ -103,6 +103,7 @@
   hosts: lxc-immich
   roles:
     - immich
+    - immich-public-proxy
     - proxmox-backup-client
 
 - name: Deploy Penpot
