@@ -3,7 +3,7 @@ Description=Karakeep Meilisearch (full-text index)
 
 [Container]
 ContainerName=karakeep-meilisearch
-Image=docker.io/getmeili/meilisearch:v1.60.1
+Image=docker.io/getmeili/meilisearch:v1.60.2
 # Bridge-only, no PublishPort: only karakeep queries it.
 IP=10.88.0.243
 EnvironmentFile=/opt/docker/karakeep/karakeep.env
