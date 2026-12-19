@@ -2,6 +2,13 @@
 
 Infrastructure-as-code for a Proxmox-based home server. LXC containers are provisioned with **Terraform** and configured with **Ansible**.
 
+## Overview
+
+![Homelab overview: network edge, Proxmox host with its LXC containers, NAS and gaming PC](docs/diagrams/homelab.png)
+
+Source: [`docs/diagrams/homelab.excalidraw`](docs/diagrams/homelab.excalidraw). Open it on
+`excalidraw.moreaulab.ca` (import) or excalidraw.com to edit, then re-export both files.
+
 ## Repository structure
 
 | Directory    | Purpose                                                             |
