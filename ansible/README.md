@@ -1012,13 +1012,53 @@ Two ways in from outside the house, both ending at Traefik on lxc-gateway.
 - **Tailscale: everyone in the household.** The Flint 2 router (`GL-MT6000`) is the
   tailnet's subnet router for `192.168.8.0/24`; no LXC runs Tailscale. Tailnet split DNS
   sends `moreaulab.ca` to the router (`100.106.110.43`), which answers `*.moreaulab.ca`
-  with Traefik (`192.168.8.40`), so every URL is the same at home and away. Family phones
-  run the Tailscale app; Pocket ID groups still decide which apps each person sees.
+  with Traefik (`192.168.8.40`), so every URL is the same at home and away. Only
+  Patrick's devices are on the tailnet so far; family uses the apps at home and joins the
+  tailnet when they need them away (steps below). Pocket ID groups decide which apps each
+  person sees.
 
 A new `*.moreaulab.ca` service gets **no** tunnel hostname: it is reachable on the LAN and
 over Tailscale by default. Use the tunnel only for something anonymous visitors must
-open. `photos`, `id` and `auth.moreaulab.ca` left the tunnel on 2026-12-19, once family
-phones were on Tailscale.
+open. `photos`, `id` and `auth.moreaulab.ca` left the tunnel on 2026-12-19; until a family
+member joins the tailnet, Immich and Pocket ID work for them at home only.
+
+### Adding a family member to the tailnet
+
+1. Tailscale admin console → **Users → Invite** with their own email. They install the
+   Tailscale app and sign in; on iPhone, turn on the app's on-demand setting so it stays
+   connected.
+2. While the policy is still the default allow-all, replace it so family reaches Traefik
+   only (and the router's DNS for split DNS), not Proxmox, the NAS or SSH:
+
+   ```jsonc
+   {
+     "groups": {
+       "group:admin":  ["patrick@drifterapps.com"],
+       "group:family": ["<family email>"],
+     },
+     "hosts": {
+       "traefik":        "192.168.8.40",
+       "flint2-tailnet": "100.106.110.43",
+     },
+     "grants": [
+       {"src": ["group:admin"],  "dst": ["*"],              "ip": ["*"]},
+       {"src": ["group:family"], "dst": ["traefik"],        "ip": ["tcp:443"]},
+       {"src": ["group:family"], "dst": ["flint2-tailnet"], "ip": ["udp:53", "tcp:53"]},
+     ],
+     "tests": [
+       {"src": "<family email>", "accept": ["traefik:443", "flint2-tailnet:53"],
+        "deny": ["192.168.8.10:8006", "192.168.8.10:22", "192.168.8.109:443", "192.168.8.47:8123"]},
+       {"src": "patrick@drifterapps.com", "accept": ["192.168.8.10:22", "traefik:443"]},
+     ],
+   }
+   ```
+
+3. Test on their phone away from home (Wi-Fi off): `https://maison.moreaulab.ca` loads. Then
+   at home with Tailscale on: apps opened by LAN IP (e.g. a Home Assistant app set to
+   `http://192.168.8.47:8123`) may now be blocked, because the phone can route
+   `192.168.8.0/24` through Tailscale even on the home Wi-Fi. Point such apps at their
+   `https://….moreaulab.ca` URL.
+4. Add them to the Pocket ID groups for the apps they should see.
 
 ## Traefik reverse proxy
 
