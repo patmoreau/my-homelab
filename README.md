@@ -109,7 +109,7 @@ The following services are configured in this homelab:
 | **Prowlarr**        | [prowlarr.moreaulab.ca](https://prowlarr.moreaulab.ca)               | Indexer manager; syncs its indexer list into Radarr and Sonarr        |
 | **Immich**          | [photos.moreaulab.ca](https://photos.moreaulab.ca)                   | Self-hosted photo and video management                                |
 | **Penpot**          | [penpot.moreaulab.ca](https://penpot.moreaulab.ca)                   | Design tool, LAN/Tailscale only, invite-only                          |
-| **Vaultwarden**     | [vault.moreaulab.ca](https://vault.moreaulab.ca)                     | Bitwarden-compatible password manager (exposed via Cloudflare tunnel) |
+| **Vaultwarden**     | [vault.moreaulab.ca](https://vault.moreaulab.ca)                     | Bitwarden-compatible password manager, LAN/Tailscale only             |
 | **Grafana**         | [grafana.moreaulab.ca](https://grafana.moreaulab.ca)                 | Metrics and log dashboards (Prometheus + Loki)                        |
 | **Prometheus**      | [prometheus.moreaulab.ca](https://prometheus.moreaulab.ca)           | Metrics collection and alerting                                       |
 | **Essere**          | [essere.ca](https://essere.ca)                                       | Public site + Directus CMS (`admin.essere.ca`)                        |
