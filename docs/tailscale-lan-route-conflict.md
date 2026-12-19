@@ -42,5 +42,10 @@ sudo route -n delete -net 192.168.8.0/24 -interface utun7
 ANSIBLE_SSH_EXECUTABLE=/usr/bin/ssh ansible-playbook ...
 ```
 
-Permanent fix is a decision: turn off accept-routes on the Mac, or stop advertising
-`192.168.8.0/24` from the router. See also `docs/iot-vlan-network.md` for the router setup.
+Permanent fix (2026-12-19): the MacBook switches accept-routes by network. A launchd agent
+runs `tools/mac/tailscale-lan-routes.sh` at login, on every network change and every 5
+minutes: off while the Mac's own address is in `192.168.8.0/24`, on anywhere else, so the
+homelab stays reachable through the subnet router when away. Install and remove steps are
+in [tools/mac/README.md](../tools/mac/README.md); switches are logged to
+`/tmp/tailscale-lan-routes.log`. The router keeps advertising the route: family phones need
+it. See also `docs/iot-vlan-network.md` for the router setup.

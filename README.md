@@ -17,7 +17,7 @@ diagram in the same change (see the Diagram Update Rule in `AGENTS.md`).
 | ------------ | ------------------------------------------------------------------- |
 | `terraform/` | Provisions LXC containers on Proxmox via the `bpg/proxmox` provider |
 | `ansible/`   | Configures Docker services inside each LXC container                |
-| `tools/`     | Custom Node.js `service-watcher` utility                            |
+| `tools/`     | Custom Node.js `service-watcher` utility, Mac helpers (`tools/mac`) |
 | `docs/`      | Supplementary setup guides (GPU passthrough, NFS UID mapping, etc.) |
 
 ## LXC containers

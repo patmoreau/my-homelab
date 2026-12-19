@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Runs tailscale-lan-routes on login, on every network change, and every 5 minutes as a
+     fallback (the first run after boot can come before tailscaled is up). See README.md. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>ca.moreaulab.tailscale-lan-routes</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>-c</string>
+    <string>exec "$HOME/.local/bin/tailscale-lan-routes"</string>
+  </array>
+  <key>WatchPaths</key>
+  <array>
+    <string>/Library/Preferences/SystemConfiguration</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StartInterval</key>
+  <integer>300</integer>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>StandardOutPath</key>
+  <string>/tmp/tailscale-lan-routes.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/tailscale-lan-routes.log</string>
+</dict>
+</plist>

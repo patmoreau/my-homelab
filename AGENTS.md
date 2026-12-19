@@ -13,7 +13,8 @@ A Proxmox-based home server, managed as code in three lanes:
 - **Ansible** (`ansible/`) — configures services inside the LXCs (`site.yaml`) and the
   Proxmox host itself (`proxmox.yaml`). Services are rootful Podman containers managed by
   systemd Quadlet units, deployed by roles (Immich, Jellyfin, Vaultwarden, monitoring, …).
-- **Tools** (`tools/`) — custom Node.js utilities (e.g. `service-watcher`).
+- **Tools** (`tools/`) — custom Node.js utilities (e.g. `service-watcher`) and Mac helpers
+  (`tools/mac`, e.g. the Tailscale accept-routes switcher).
 
 Host-level how-tos (GPU passthrough, VLANs, NFS mapping, the Proxmox host setup) live in
 `docs/`.
