@@ -817,7 +817,7 @@ The `blackbox_exporter` role probes the following HTTP endpoints every 15 s and 
 | Holefeeder API | `http://192.168.8.49:5001/healthz` |
 | Holefeeder web | `http://192.168.8.49:5000/healthz` |
 | PowerSync | `http://192.168.8.49:8080/probes/liveness` |
-| socket-proxy (×11) | `http://<lxc>:2375/_ping` on gateway, media, essere, monitoring, tools, vault, immich, homeassistant, holefeeder, penpot, karakeep — `service: socket-proxy-<name>` |
+| socket-proxy (×11) | `http://<lxc>:2375/_ping` on gateway, media, essere, monitoring, tools, vault, immich, homeassistant, holefeeder, design, karakeep — `service: socket-proxy-<name>` |
 | PVE | `https://192.168.8.10:8006` (self-signed, `cert_check: off`) |
 | PBS | `https://192.168.8.48:8007` (self-signed, `cert_check: off`) |
 | NAS | `https://192.168.8.109` (self-signed, `cert_check: off`) |
@@ -1231,7 +1231,7 @@ too much for lxc-tools' 1 GB. Served at `https://bookmarks.moreaulab.ca`, LAN/sp
 - **AI tagging** is off (no `OPENAI_API_KEY` / `OLLAMA_BASE_URL`).
 - **Homepage** tile has no widget yet; it needs an API key created in Karakeep's settings.
 
-## Penpot (lxc-penpot)
+## Penpot (lxc-design)
 
 Penpot 2.18.3 (`penpotapp/*`), pinned, with `postgres:15` and `valkey/valkey:8.1` to match
 the local POC. Reachable on the LAN and over Tailscale only: `penpot.moreaulab.ca` has no
@@ -1259,7 +1259,7 @@ Penpot has its own login.
 - **Migrating the POC.** Export `holefeeder-mobile` from `localhost:9001` as `.penpot` and import
   it from the dashboard. Both sides are 2.18.x, so the file format matches.
 
-## Excalidraw (lxc-penpot)
+## Excalidraw (lxc-design)
 
 A live Excalidraw canvas that Claude Code draws on, served at `excalidraw.moreaulab.ca`. It is
 the canvas server of [`yctimlin/mcp_excalidraw`](https://github.com/yctimlin/mcp_excalidraw)
@@ -1271,9 +1271,9 @@ PNG/SVG rendering. Claude draws, the browser shows it live, and you can edit the
 - **Layout.** One Quadlet unit, `IP=10.88.0.242`, published on `:3000`. Image runs as its own
   non-root `nodejs` user. No secrets; `excalidraw.env.j2` sets `TZ` and `EXCALIDRAW_DATA_DIR`.
 - **Data + backup.** `EXCALIDRAW_DATA_DIR=/data` → host `/data/excalidraw` (mode `0777` for the
-  image user; lxc-penpot has no idmap, so the role creates it). It holds `canvas-state-v1.json`,
+  image user; lxc-design has no idmap, so the role creates it). It holds `canvas-state-v1.json`,
   `blobs/` (images) and named snapshots. Every change is written before it is acknowledged, so
-  a restart keeps the scene. Covered by the lxc-penpot PBS job on `/data`.
+  a restart keeps the scene. Covered by the lxc-design PBS job on `/data`.
 - **One shared canvas.** There is a single scene, not a file list. Keep finished diagrams as
   files: Claude exports them to `docs/diagrams/*.excalidraw` in this repo, and `import` loads
   one back for editing. Use named snapshots (`snapshot`) before large changes.

@@ -388,7 +388,7 @@
     - Penpot:
         icon: penpot.png
         href: https://penpot.moreaulab.ca
-        server: lxc-penpot
+        server: lxc-design
         container: penpot-frontend
         description: penpot.moreaulab.ca
         proxmoxNode: homelab
@@ -398,7 +398,7 @@
     - Excalidraw:
         icon: excalidraw.png
         href: https://excalidraw.moreaulab.ca
-        server: lxc-penpot
+        server: lxc-design
         container: excalidraw
         description: Diagrams Claude Code draws live
         proxmoxNode: homelab

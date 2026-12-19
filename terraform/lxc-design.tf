@@ -1,9 +1,16 @@
-module "penpot" {
+# Was lxc-penpot until it also took Excalidraw. The moved block keeps the existing container
+# (VMID 120) instead of destroying it and creating a new one under the new address.
+moved {
+  from = module.penpot
+  to   = module.design
+}
+
+module "design" {
   source = "./modules/lxc"
 
-  name        = "penpot"
-  description = "Penpot design tool (Tailscale/LAN only)"
-  vm_id       = var.lxc_vm_ids["penpot"]
+  name        = "design"
+  description = "Design tools: Penpot, Excalidraw (Tailscale/LAN only)"
+  vm_id       = var.lxc_vm_ids["design"]
 
   cpu_cores        = 2
   memory_dedicated = 6144
@@ -12,8 +19,8 @@ module "penpot" {
 
   proxmox_node    = var.proxmox_node
   dns_server      = var.dns_server
-  ip_eth0         = local.ip["penpot"]
-  ip_eth1         = local.ip_eth1["penpot"]
+  ip_eth0         = local.ip["design"]
+  ip_eth1         = local.ip_eth1["design"]
   network_gateway = var.network_gateway
   ssh_public_key  = local.ssh_public_key
   lxc_template    = var.lxc_template
@@ -26,6 +33,6 @@ module "penpot" {
   # Postgres data and uploaded assets are not reproducible, so this volume is included in
   # PBS backups (backup = true), unlike the default /data mounts.
   mounts = [
-    { host = "/mnt/containers/lxc-penpot", mp = "/data", backup = true },
+    { host = "/mnt/containers/lxc-design", mp = "/data", backup = true },
   ]
 }

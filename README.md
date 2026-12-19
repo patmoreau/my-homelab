@@ -24,7 +24,7 @@ Infrastructure-as-code for a Proxmox-based home server. LXC containers are provi
 | lxc-immich        | 192.168.8.46 | Immich photo management                                      |
 | lxc-homeassistant | 192.168.8.47 | Home automation (eth2: IoT network 192.168.10.x via VLAN 10) |
 | lxc-pbs           | 192.168.8.48 | Proxmox Backup Server (Debian 13)                            |
-| lxc-penpot        | 192.168.8.50 | Penpot design tool (LAN/Tailscale only)                      |
+| lxc-design        | 192.168.8.50 | Design tools: Penpot, Excalidraw (LAN/Tailscale only)        |
 
 ## Quick start
 

@@ -10,7 +10,7 @@ output "lxc_ips" {
     homeassistant = module.homeassistant.ip
     pbs           = module.pbs.ip
     holefeeder    = module.holefeeder.ip
-    penpot        = module.penpot.ip
+    design        = module.design.ip
     karakeep      = module.karakeep.ip
   }
 }
@@ -27,7 +27,7 @@ output "lxc_ids" {
     homeassistant = module.homeassistant.vm_id
     pbs           = module.pbs.vm_id
     holefeeder    = module.holefeeder.vm_id
-    penpot        = module.penpot.vm_id
+    design        = module.design.vm_id
     karakeep      = module.karakeep.vm_id
   }
 }

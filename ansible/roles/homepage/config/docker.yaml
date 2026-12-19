@@ -30,7 +30,7 @@ lxc-homeassistant:
 lxc-holefeeder:
   host: 192.168.8.49
   port: 2375
-lxc-penpot:
+lxc-design:
   host: 192.168.8.50
   port: 2375
 lxc-karakeep:

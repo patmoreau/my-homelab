@@ -102,7 +102,7 @@ Both modules need a `terraform.tfvars`. Key values to set:
 | lxc-homeassistant | 117   | 192.168.8.47 | Home automation                                      |
 | lxc-pbs           | 118   | 192.168.8.48 | Proxmox Backup Server + NAS mount (/mnt/nas-backups) |
 | lxc-holefeeder    | 119   | 192.168.8.49 | Holefeeder (API, Angular, Postgres, PowerSync)       |
-| lxc-penpot        | 120   | 192.168.8.50 | Penpot design tool (LAN/Tailscale only)              |
+| lxc-design        | 120   | 192.168.8.50 | Design tools: Penpot, Excalidraw (LAN/Tailscale only) |
 | lxc-karakeep      | 121   | 192.168.8.51 | Karakeep bookmarks (web, headless Chrome, Meilisearch) |
 
 ### Rootfs sizing
@@ -149,8 +149,9 @@ terraform apply
 defines one ext4 LVM volume per LXC, mounted on the Proxmox host at
 `/mnt/containers/lxc-<name>` and bind-mounted into the container as `/data`. The
 mounts are created with `backup=0`, so **`/data` is excluded from PBS backups** —
-put only reproducible data there. The exception is `lxc-penpot`: its mount passes
-`backup = true`, because Penpot's Postgres data and uploaded assets are not reproducible.
+put only reproducible data there. The exception is `lxc-design`: its mount passes
+`backup = true`, because Penpot's Postgres data, uploaded assets and the Excalidraw canvas are not
+reproducible. (lxc-design was named lxc-penpot until it also took Excalidraw.)
 
 | Volume            | Size | Holds                                     |
 | ----------------- | ---- | ----------------------------------------- |
@@ -163,6 +164,7 @@ put only reproducible data there. The exception is `lxc-penpot`: its mount passe
 | homeassistant-data| 10G  | Home Assistant config                     |
 | holefeeder-data   | 20G  | Holefeeder database                       |
 | karakeep-data     | 20G  | Karakeep bookmarks, archives, search index |
+| design-data       | 32G  | Penpot DB + assets, Excalidraw canvas (lxc-design, was `penpot-data`) |
 
 Raising a `size` and re-applying grows the volume in place (`lvextend` +
 online `resize2fs`). Lowering it is ignored — shrinking ext4 needs an unmount and

@@ -20,7 +20,7 @@
     - '!lxc-gateway'
     - '!lxc-essere'
     - '!lxc-holefeeder'
-    - '!lxc-penpot'
+    - '!lxc-design'
     - '!lxc-karakeep'
   roles:
     - journald
@@ -28,7 +28,7 @@
     - cadvisor
 
 - name: Provision Podman LXC
-  hosts: lxc-tools:lxc-monitoring:lxc-vault:lxc-media:lxc-immich:lxc-homeassistant:lxc-gateway:lxc-essere:lxc-holefeeder:lxc-penpot:lxc-karakeep
+  hosts: lxc-tools:lxc-monitoring:lxc-vault:lxc-media:lxc-immich:lxc-homeassistant:lxc-gateway:lxc-essere:lxc-holefeeder:lxc-design:lxc-karakeep
   roles:
     - journald
     - podman
@@ -106,7 +106,7 @@
     - proxmox-backup-client
 
 - name: Deploy Penpot
-  hosts: lxc-penpot
+  hosts: lxc-design
   roles:
     - penpot
     - excalidraw

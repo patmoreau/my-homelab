@@ -85,10 +85,10 @@ scrape_configs:
       - targets: ['http://{{ hostvars["lxc-immich"]["ansible_host"] }}:2283/api/server/ping']
         labels:
           service: 'immich'
-      - targets: ['http://{{ hostvars["lxc-penpot"]["ansible_host"] }}:9001']
+      - targets: ['http://{{ hostvars["lxc-design"]["ansible_host"] }}:9001']
         labels:
           service: 'penpot'
-      - targets: ['http://{{ hostvars["lxc-penpot"]["ansible_host"] }}:3000/health']
+      - targets: ['http://{{ hostvars["lxc-design"]["ansible_host"] }}:3000/health']
         labels:
           service: 'excalidraw'
       - targets: ['http://{{ hostvars["lxc-homeassistant"]["ansible_host"] }}:8123']
@@ -160,7 +160,7 @@ scrape_configs:
           service: 'holefeeder-web'
       # Read-only Docker API proxies (socket-proxy role) that Homepage's container status
       # dots and stats read. One per LXC that hosts a tile; /_ping answers OK.
-{% for h in ['lxc-gateway', 'lxc-media', 'lxc-essere', 'lxc-monitoring', 'lxc-tools', 'lxc-vault', 'lxc-immich', 'lxc-homeassistant', 'lxc-holefeeder', 'lxc-penpot', 'lxc-karakeep'] %}
+{% for h in ['lxc-gateway', 'lxc-media', 'lxc-essere', 'lxc-monitoring', 'lxc-tools', 'lxc-vault', 'lxc-immich', 'lxc-homeassistant', 'lxc-holefeeder', 'lxc-design', 'lxc-karakeep'] %}
       - targets: ['http://{{ hostvars[h]["ansible_host"] }}:2375/_ping']
         labels:
           service: 'socket-proxy-{{ h | replace("lxc-", "") }}'

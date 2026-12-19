@@ -6,7 +6,7 @@
 
 - name: Create data directory
   # Durable canvas state (EXCALIDRAW_DATA_DIR). The image runs as its own non-root `nodejs`
-  # user, hence 0777. lxc-penpot has no nas_idmap, so container root can create it here —
+  # user, hence 0777. lxc-design has no nas_idmap, so container root can create it here —
   # no pre-create on pve-homelab. Backed up with the rest of /data by proxmox-backup-client.
   ansible.builtin.file:
     path: /data/excalidraw
