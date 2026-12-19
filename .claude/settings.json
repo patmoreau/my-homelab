@@ -1,4 +1,8 @@
 {
+  "env": {
+    "EXPRESS_SERVER_URL": "https://excalidraw.moreaulab.ca",
+    "EXCALIDRAW_NO_AUTOSTART": "1"
+  },
   "permissions": {
     "allow": [
       "Bash(git commit -m ' *)",

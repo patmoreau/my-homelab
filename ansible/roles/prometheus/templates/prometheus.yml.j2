@@ -88,6 +88,9 @@ scrape_configs:
       - targets: ['http://{{ hostvars["lxc-penpot"]["ansible_host"] }}:9001']
         labels:
           service: 'penpot'
+      - targets: ['http://{{ hostvars["lxc-penpot"]["ansible_host"] }}:3000/health']
+        labels:
+          service: 'excalidraw'
       - targets: ['http://{{ hostvars["lxc-homeassistant"]["ansible_host"] }}:8123']
         labels:
           service: 'homeassistant'

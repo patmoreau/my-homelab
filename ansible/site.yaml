@@ -109,6 +109,7 @@
   hosts: lxc-penpot
   roles:
     - penpot
+    - excalidraw
     - proxmox-backup-client
 
 - name: Deploy Karakeep

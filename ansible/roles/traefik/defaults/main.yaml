@@ -7,6 +7,7 @@ traefik_conf_files:
   - auth.yaml
   - bookorbit.yaml
   - essere.yaml
+  - excalidraw.yaml
   - filestash.yaml
   - grafana.yaml
   - holefeeder.yaml

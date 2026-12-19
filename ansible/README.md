@@ -802,6 +802,7 @@ The `blackbox_exporter` role probes the following HTTP endpoints every 15 s and 
 | Homepage (maison) | `http://192.168.8.44:3001` — `service: homepage-maison` |
 | Mealie | `http://192.168.8.44:9000/api/app/about` |
 | Karakeep | `http://192.168.8.51:3000/api/health` |
+| Excalidraw | `http://192.168.8.50:3000/health` |
 | Umami | `http://192.168.8.42:3001` |
 | Grafana | `https://grafana.moreaulab.ca` |
 | Filestash | `http://192.168.8.41:8334` |
@@ -1257,6 +1258,38 @@ Penpot has its own login.
   Then invite the rest from the UI.
 - **Migrating the POC.** Export `holefeeder-mobile` from `localhost:9001` as `.penpot` and import
   it from the dashboard. Both sides are 2.18.x, so the file format matches.
+
+## Excalidraw (lxc-penpot)
+
+A live Excalidraw canvas that Claude Code draws on, served at `excalidraw.moreaulab.ca`. It is
+the canvas server of [`yctimlin/mcp_excalidraw`](https://github.com/yctimlin/mcp_excalidraw)
+(`ghcr.io/yctimlin/mcp_excalidraw-canvas`), not the stock `excalidraw/excalidraw` image: the
+stock image is a static page that keeps drawings in each browser's localStorage, with no API an
+agent can drive. This one is the same editor plus a REST API, WebSocket live sync and headless
+PNG/SVG rendering. Claude draws, the browser shows it live, and you can edit the same scene.
+
+- **Layout.** One Quadlet unit, `IP=10.88.0.242`, published on `:3000`. Image runs as its own
+  non-root `nodejs` user. No secrets; `excalidraw.env.j2` sets `TZ` and `EXCALIDRAW_DATA_DIR`.
+- **Data + backup.** `EXCALIDRAW_DATA_DIR=/data` → host `/data/excalidraw` (mode `0777` for the
+  image user; lxc-penpot has no idmap, so the role creates it). It holds `canvas-state-v1.json`,
+  `blobs/` (images) and named snapshots. Every change is written before it is acknowledged, so
+  a restart keeps the scene. Covered by the lxc-penpot PBS job on `/data`.
+- **One shared canvas.** There is a single scene, not a file list. Keep finished diagrams as
+  files: Claude exports them to `docs/diagrams/*.excalidraw` in this repo, and `import` loads
+  one back for editing. Use named snapshots (`snapshot`) before large changes.
+- **No authentication — LAN and Tailscale only.** The Traefik router has no `oauth2-auth`
+  (the CLI cannot pass a browser SSO) and the host is not in the Cloudflare tunnel. The canvas
+  API itself has no auth and permissive CORS: anyone on the LAN or tailnet can edit or clear
+  the scene. Recovery is a named snapshot or the PBS copy of `/data/excalidraw`. **Never add
+  this host to the tunnel.**
+- **Claude Code.** The project's agent skill is installed in `.claude/skills/excalidraw-skill/`,
+  and `.claude/settings.json` sets `EXPRESS_SERVER_URL=https://excalidraw.moreaulab.ca` and
+  `EXCALIDRAW_NO_AUTOSTART=1`, so the CLI (`npx -y mcp-excalidraw-server <command>`) drives this
+  canvas and never spawns a local one. Check with `npx -y mcp-excalidraw-server status`.
+  Mermaid conversion and `set_viewport` need the canvas open in a browser tab; drawing,
+  `describe`, `screenshot` and `export` do not.
+- **Fonts.** The canvas page loads Excalidraw's hand-drawn fonts from the esm.sh CDN; headless
+  screenshots use bundled fonts.
 
 ## Holefeeder (lxc-holefeeder)
 

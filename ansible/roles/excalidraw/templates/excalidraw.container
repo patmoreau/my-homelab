@@ -1,0 +1,19 @@
+[Unit]
+Description=Excalidraw canvas (mcp_excalidraw)
+
+[Container]
+ContainerName=excalidraw
+# Not the stock excalidraw/excalidraw SPA: the mcp_excalidraw canvas server is the same
+# editor plus a REST/WebSocket API, so Claude Code can draw on it while the browser shows
+# the result live. The API has no authentication — LAN/Tailscale only, never the tunnel.
+Image=ghcr.io/yctimlin/mcp_excalidraw-canvas:2.2.0
+IP=10.88.0.242
+PublishPort=3000:3000
+Volume=/data/excalidraw:/data
+EnvironmentFile=/opt/docker/excalidraw/excalidraw.env
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

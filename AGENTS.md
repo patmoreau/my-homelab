@@ -85,6 +85,9 @@ working in that lane:
 - `CLAUDE.md` — one-line import of `AGENTS.md` so Claude Code loads the same file.
 - `.claude/` — Claude Code only: settings, and `/terraform` and `/ansible` slash commands that
   point at the checklists, plus skills: `/deploy` and `/new-service` (end-to-end recipe for
-  adding a service to an existing LXC). Other agents do not need it.
+  adding a service to an existing LXC), and `excalidraw-skill` (third-party, from
+  `npx mcp-excalidraw-server install-skill`) to draw diagrams on the self-hosted canvas at
+  `excalidraw.moreaulab.ca` — `settings.json` points the CLI there via `EXPRESS_SERVER_URL`.
+  Export finished diagrams to `docs/diagrams/*.excalidraw`. Other agents do not need it.
 - `docs/checklists/{terraform,ansible}.md` — the detailed on-demand checklists.
 - `docs/` — host-level how-to references.

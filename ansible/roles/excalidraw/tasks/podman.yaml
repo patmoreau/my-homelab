@@ -1,0 +1,25 @@
+- name: Ensure Quadlet directory exists
+  ansible.builtin.file:
+    path: /etc/containers/systemd
+    state: directory
+    mode: "0755"
+
+- name: Create excalidraw env file
+  ansible.builtin.template:
+    src: excalidraw.env.j2
+    dest: "{{ docker_compose_dir }}/excalidraw/excalidraw.env"
+    mode: "0600"
+  register: excalidraw_env
+
+- name: Deploy excalidraw Quadlet unit
+  ansible.builtin.template:
+    src: excalidraw.container
+    dest: /etc/containers/systemd/excalidraw.container
+    mode: "0644"
+  register: excalidraw_quadlet
+
+- name: Start excalidraw
+  ansible.builtin.systemd:
+    name: excalidraw.service
+    state: "{{ 'restarted' if (excalidraw_quadlet.changed or excalidraw_env.changed) else 'started' }}"
+    daemon_reload: true

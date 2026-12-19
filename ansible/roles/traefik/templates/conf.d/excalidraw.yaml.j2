@@ -1,0 +1,18 @@
+# LAN and Tailscale only: no hostname in the Cloudflare tunnel. No oauth2-auth middleware —
+# Claude Code's CLI calls the canvas REST API here directly and cannot pass a browser SSO.
+# The API itself has no authentication, so never add this host to the tunnel.
+http:
+  routers:
+    excalidraw:
+      rule: "Host(`excalidraw.moreaulab.ca`)"
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: cloudflare
+      service: excalidraw
+
+  services:
+    excalidraw:
+      loadBalancer:
+        servers:
+          - url: "http://{{ hostvars['lxc-penpot']['ansible_host'] }}:3000"

@@ -395,6 +395,17 @@
         proxmoxVMID: 120
         proxmoxType: lxc
 
+    - Excalidraw:
+        icon: excalidraw.png
+        href: https://excalidraw.moreaulab.ca
+        server: lxc-penpot
+        container: excalidraw
+        description: Diagrams Claude Code draws live
+        proxmoxNode: homelab
+        proxmoxVMID: 120
+        proxmoxType: lxc
+        # No homepage widget exists for Excalidraw, so this tile is a plain link.
+
 - Smart Home:
     - Home Assistant:
         icon: sh-home-assistant.png
