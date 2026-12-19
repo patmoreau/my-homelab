@@ -8,6 +8,8 @@ Infrastructure-as-code for a Proxmox-based home server. LXC containers are provi
 
 Source: [`docs/diagrams/homelab.excalidraw`](docs/diagrams/homelab.excalidraw). Open it on
 `excalidraw.moreaulab.ca` (import) or excalidraw.com to edit, then re-export both files.
+**Keep it current:** any change to containers, services, networking or storage updates this
+diagram in the same change (see the Diagram Update Rule in `AGENTS.md`).
 
 ## Repository structure
 
@@ -20,18 +22,23 @@ Source: [`docs/diagrams/homelab.excalidraw`](docs/diagrams/homelab.excalidraw). 
 
 ## LXC containers
 
-| Container         | Primary IP   | Services                                                     |
-| ----------------- | ------------ | ------------------------------------------------------------ |
-| lxc-gateway       | 192.168.8.40 | Traefik (reverse proxy), Cloudflare tunnel, Promtail         |
-| lxc-media         | 192.168.8.41 | Jellyfin, Transmission, Book orbit, service-watcher          |
-| lxc-essere        | 192.168.8.42 | Directus, React, postgres                                    |
-| lxc-monitoring    | 192.168.8.43 | Prometheus, Loki, Grafana                                    |
-| lxc-tools         | 192.168.8.44 | Homepage dashboards (home, maison), Mealie                   |
-| lxc-vault         | 192.168.8.45 | Vaultwarden (Bitwarden-compatible)                           |
-| lxc-immich        | 192.168.8.46 | Immich photo management                                      |
-| lxc-homeassistant | 192.168.8.47 | Home automation (eth2: IoT network 192.168.10.x via VLAN 10) |
-| lxc-pbs           | 192.168.8.48 | Proxmox Backup Server (Debian 13)                            |
-| lxc-design        | 192.168.8.50 | Design tools: Penpot, Excalidraw (LAN/Tailscale only)        |
+| Container         | VMID | Primary IP   | Services                                                                                      |
+| ----------------- | ---- | ------------ | --------------------------------------------------------------------------------------------- |
+| lxc-gateway       | 110  | 192.168.8.40 | Traefik (reverse proxy), oauth2-proxy, Pocket ID (passkey SSO), Cloudflare tunnel             |
+| lxc-media         | 111  | 192.168.8.41 | Jellyfin (GPU), Seerr, Radarr, Sonarr, Prowlarr, FlareSolverr, Transmission, Book Orbit, Filestash, service-watcher |
+| lxc-essere        | 112  | 192.168.8.42 | Essere (Directus, web, Postgres), Umami, GitHub runner                                        |
+| lxc-monitoring    | 113  | 192.168.8.43 | Prometheus, Loki, Grafana, Blackbox exporter, PVE exporter                                    |
+| lxc-tools         | 114  | 192.168.8.44 | Homepage dashboards (home, maison), Mealie                                                    |
+| lxc-vault         | 115  | 192.168.8.45 | Vaultwarden (Bitwarden-compatible)                                                            |
+| lxc-immich        | 116  | 192.168.8.46 | Immich photo management                                                                       |
+| lxc-homeassistant | 117  | 192.168.8.47 | Home Assistant, Matter Hub (eth2: IoT network 192.168.10.x via VLAN 10)                       |
+| lxc-pbs           | 118  | 192.168.8.48 | Proxmox Backup Server (Debian 13)                                                             |
+| lxc-holefeeder    | 119  | 192.168.8.49 | Holefeeder (API, web, Postgres, PowerSync), GitHub runner                                     |
+| lxc-design        | 120  | 192.168.8.50 | Design tools: Penpot, Excalidraw canvas (LAN/Tailscale only)                                  |
+| lxc-karakeep      | 121  | 192.168.8.51 | Karakeep bookmarks (web, headless Chrome, Meilisearch)                                        |
+
+Every LXC except lxc-pbs also runs node_exporter, cAdvisor, Promtail and a read-only
+socket proxy for Homepage. All services run as rootful Podman containers under systemd Quadlet.
 
 ## Quick start
 

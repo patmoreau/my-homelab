@@ -43,6 +43,23 @@ Host-level how-tos (GPU passthrough, VLANs, NFS mapping, the Proxmox host setup)
 | Add a vault secret                    | `ansible/README.md` vault table |
 | Add a host to inventory               | `ansible/README.md`             |
 
+## Diagram Update Rule (Always Apply)
+
+> **When the homelab's shape changes, update `docs/diagrams/homelab.excalidraw` in the same
+> change.** That covers adding, removing, renaming or moving an LXC or a service, changing an IP,
+> network path (Cloudflare tunnel, Traefik, Tailscale, VLAN), storage (NAS, volumes) or an
+> external host (gaming PC, router). Also update the root `README.md` LXC table.
+
+How (uses the `excalidraw-skill`, canvas at `excalidraw.moreaulab.ca`):
+
+1. `npx -y mcp-excalidraw-server snapshot save before-<change>`, then
+   `import docs/diagrams/homelab.excalidraw --replace`.
+2. Edit elements by id (`describe` lists them: `gw`, `media`, `design`, `nas`, …), keeping the
+   layout and colour scheme. Check with `screenshot` — no truncated text, overlaps or arrows
+   crossing boxes.
+3. Re-export **both** files: `export --out docs/diagrams/homelab.excalidraw` and
+   `screenshot --scale 2 --out docs/diagrams/homelab.png`. Commit them with the change.
+
 ## Monitoring Rule (Always Apply)
 
 > **Every new service must be monitored on the Grafana "Homelab Services Health" board.**

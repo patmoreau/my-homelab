@@ -153,6 +153,10 @@ output blocks in `outputs.tf`, inventory, README table). On top of it:
    app needs wiring to other services), probe table row, any changed role-host rows (e.g.
    socket-proxy coverage, probe counts), vault rows if secrets were added.
 
+9. **Diagram (AGENTS.md Diagram Update Rule):** add the service to its LXC box in
+   `docs/diagrams/homelab.excalidraw` (new LXC: a new box in the host zone), re-export the
+   `.excalidraw` and `homelab.png`, and update the root `README.md` LXC table.
+
 ## 4. Lint, deploy, verify
 
 ```bash
