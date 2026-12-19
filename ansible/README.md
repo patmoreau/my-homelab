@@ -864,6 +864,9 @@ The `umami` role on `lxc-essere` serves cookieless analytics at
 essere.ca. No consent banner is required because it sets no cookies and stores no
 personal data. The dashboard sits behind the Pocket ID passkey gate (then Umami's own login,
 which it cannot drop); `/script.js` and `/api/send` stay public so the tracker works.
+The tunnel hostname itself is limited to those two paths (path regex
+`^/(script\.js|api/send)$`), so the dashboard answers 404 from Cloudflare and is only
+reachable on the LAN and over Tailscale.
 
 It reuses the existing essere Postgres rather than running a second database: the role
 creates a `umami` database in the `essere_postgres` container with the same superuser, and
@@ -1002,7 +1005,8 @@ Two ways in from outside the house, both ending at Traefik on lxc-gateway.
 - **Cloudflare tunnel (`cloudflare` role): anonymous public visitors only.** Hostnames,
   all `https://traefik:443` with *No TLS Verify*: `essere.ca`, `admin.essere.ca`,
   `holefeeder.drifterapps.app`, `holefeeder-admin.drifterapps.app`,
-  `powersync.drifterapps.app`, `analytics.moreaulab.ca` (Umami tracker for essere.ca) and
+  `powersync.drifterapps.app`, `analytics.moreaulab.ca` (path `^/(script\.js|api/send)$`
+  only: the Umami tracker for essere.ca) and
   `photos.clanmoreau.ca` (Immich share links). Hostnames and their DNS records are set by
   hand in the Cloudflare dashboard.
 - **Tailscale: everyone in the household.** The Flint 2 router (`GL-MT6000`) is the
