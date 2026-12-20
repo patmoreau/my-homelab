@@ -10,6 +10,7 @@ IP=10.88.0.242
 PublishPort=3000:3000
 EnvironmentFile=/opt/docker/immich-public-proxy/immich-public-proxy.env
 Volume=/opt/docker/immich-public-proxy/config.json:/app/config.json:ro
+Volume=/opt/docker/immich-public-proxy/robots.txt:/app/public/robots.txt:ro
 # Stateless and writes nothing at runtime, so it runs locked down like upstream's compose.
 ReadOnly=true
 DropCapability=ALL

@@ -977,11 +977,15 @@ shared with a link in Immich, and has no route to Immich's login, API or library
   runs as the image's `node` user. It reaches Immich at `http://10.88.0.241:2283`
   (`immich_postgres` owns the shared netns and port 2283).
 - **Config:** `templates/config.json.j2` is upstream's full default, mounted read-only over
-  `/app/config.json`, with two changes: `allowDownload: 1` (downloads follow each share's
-  own setting in Immich) and `trustProxy` set to Traefik's IP plus `10.0.0.0/8`
-  (cloudflared), so the per-IP wrong-password limit sees real visitor addresses and a
-  direct LAN caller on `:3000` cannot spoof `X-Forwarded-For`. `PUBLIC_BASE_URL` makes the
+  `/app/config.json`, with three changes: `allowDownload: 1` (downloads follow each share's
+  own setting in Immich), `singleImage: true` (a one-photo share opens as a page; as a bare
+  JPEG it has no `og:` tags, so Facebook shows no preview card) and `trustProxy` set
+  to Traefik's IP plus `10.0.0.0/8` (cloudflared), so the per-IP wrong-password limit sees
+  real visitor addresses and a direct LAN caller on `:3000` cannot spoof `X-Forwarded-For`. `PUBLIC_BASE_URL` makes the
   `og:image` link previews absolute https URLs.
+- **Crawlers:** `files/robots.txt` is mounted over the image's own. It allows only
+  `facebookexternalhit` (Facebook link previews) and disallows everyone else. It is served
+  with a 30-day cache lifetime, so purge its URL in Cloudflare after changing it.
 - **Backup:** nothing to back up; the proxy stores no data.
 - **Monitoring:** `blackbox` probes `:3000/share/healthcheck` (fails when the proxy cannot
   reach Immich) and `blackbox_public` probes the same path on `photos.clanmoreau.ca`.

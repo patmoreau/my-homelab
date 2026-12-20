@@ -19,6 +19,14 @@
     mode: "0644"
   register: immich_public_proxy_config
 
+- name: Create immich-public-proxy robots.txt
+  # Replaces the image's blanket Disallow, which also covers Facebook's link-preview crawler.
+  ansible.builtin.copy:
+    src: robots.txt
+    dest: "{{ docker_compose_dir }}/immich-public-proxy/robots.txt"
+    mode: "0644"
+  register: immich_public_proxy_robots
+
 - name: Deploy immich-public-proxy Quadlet unit
   ansible.builtin.template:
     src: immich-public-proxy.container
@@ -29,5 +37,7 @@
 - name: Start immich-public-proxy
   ansible.builtin.systemd:
     name: immich-public-proxy.service
-    state: "{{ 'restarted' if (immich_public_proxy_quadlet.changed or immich_public_proxy_env.changed or immich_public_proxy_config.changed) else 'started' }}"
+    state: >-
+      {{ 'restarted' if (immich_public_proxy_quadlet.changed or immich_public_proxy_env.changed
+      or immich_public_proxy_config.changed or immich_public_proxy_robots.changed) else 'started' }}
     daemon_reload: true

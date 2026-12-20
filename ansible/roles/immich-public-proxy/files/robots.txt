@@ -1,0 +1,6 @@
+# Let Facebook's link-preview crawler read shared links; keep every other crawler out.
+User-agent: facebookexternalhit
+Allow: /
+
+User-agent: *
+Disallow: /
