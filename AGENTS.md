@@ -106,6 +106,9 @@ working in that lane:
   adding a service to an existing LXC), and `excalidraw-skill` (third-party, from
   `npx mcp-excalidraw-server install-skill`) to draw diagrams on the self-hosted canvas at
   `excalidraw.moreaulab.ca` — `settings.json` points the CLI there via `EXPRESS_SERVER_URL`.
-  Export finished diagrams to `docs/diagrams/*.excalidraw`. Other agents do not need it.
+  Export finished diagrams to `docs/diagrams/*.excalidraw`. The canvas holds one scene at a
+  time: `/diagram-list` shows the saved diagrams and which one is loaded, `/diagram-switch`
+  saves the canvas to its file and loads another (both run `.claude/scripts/diagrams.py`).
+  Other agents do not need it.
 - `docs/checklists/{terraform,ansible}.md` — the detailed on-demand checklists.
 - `docs/` — host-level how-to references.
