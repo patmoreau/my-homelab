@@ -1,0 +1,17 @@
+http:
+  routers:
+    homarr:
+      rule: "Host(`homarr.moreaulab.ca`)"
+      entryPoints:
+        - websecure
+      # No oauth2-auth: Homarr signs in with Pocket ID itself, and its API keys and MCP
+      # endpoint must work without the SSO redirect.
+      tls:
+        certResolver: cloudflare
+      service: homarr
+
+  services:
+    homarr:
+      loadBalancer:
+        servers:
+          - url: "http://{{ hostvars['lxc-tools']['ansible_host'] }}:7575"

@@ -1,0 +1,25 @@
+- name: Ensure Quadlet directory exists
+  ansible.builtin.file:
+    path: /etc/containers/systemd
+    state: directory
+    mode: "0755"
+
+- name: Create homarr env file
+  ansible.builtin.template:
+    src: homarr.env.j2
+    dest: "{{ docker_compose_dir }}/homarr/homarr.env"
+    mode: "0600"
+  register: homarr_env
+
+- name: Deploy homarr Quadlet unit
+  ansible.builtin.template:
+    src: homarr.container
+    dest: /etc/containers/systemd/homarr.container
+    mode: "0644"
+  register: homarr_quadlet
+
+- name: Start homarr
+  ansible.builtin.systemd:
+    name: homarr.service
+    state: "{{ 'restarted' if (homarr_quadlet.changed or homarr_env.changed) else 'started' }}"
+    daemon_reload: true

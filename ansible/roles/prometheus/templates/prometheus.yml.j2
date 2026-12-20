@@ -107,6 +107,10 @@ scrape_configs:
       - targets: ['http://{{ hostvars["lxc-tools"]["ansible_host"] }}:9000/api/app/about']
         labels:
           service: 'mealie'
+      # /api/health/live is the image's own HEALTHCHECK path; / redirects to sign-in.
+      - targets: ['http://{{ hostvars["lxc-tools"]["ansible_host"] }}:7575/api/health/live']
+        labels:
+          service: 'homarr'
       # The image's own HEALTHCHECK path; / redirects to the sign-in page.
       - targets: ['http://{{ hostvars["lxc-karakeep"]["ansible_host"] }}:3000/api/health']
         labels:

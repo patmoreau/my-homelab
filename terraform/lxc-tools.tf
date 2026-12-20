@@ -6,7 +6,8 @@ module "tools" {
   vm_id       = var.lxc_vm_ids["tools"]
 
   cpu_cores        = 2
-  memory_dedicated = 1024
+  # 2 GB since Homarr joined Homepage (x2) and Mealie; 1 GB had swap nearly full.
+  memory_dedicated = 2048
   memory_swap      = 256
   disk_size        = 8
 

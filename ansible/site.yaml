@@ -91,6 +91,7 @@
   roles:
     - homepage
     - mealie
+    - homarr
     - proxmox-backup-client
 
 - name: Deploy Vault

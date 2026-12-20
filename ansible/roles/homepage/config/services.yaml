@@ -483,6 +483,16 @@
         proxmoxType: lxc
         # Widget pending: needs an API key created in Karakeep after the first sign-up.
 
+    - Homarr:
+        icon: homarr.png
+        href: https://homarr.moreaulab.ca
+        server: lxc-tools
+        container: homarr
+        description: Dashboard
+        proxmoxNode: homelab
+        proxmoxVMID: 114
+        proxmoxType: lxc
+
     - Mealie:
         icon: mealie.png
         href: https://recipes.moreaulab.ca

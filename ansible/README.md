@@ -606,6 +606,9 @@ These must be populated to deploy all services:
 | `vault_grafana_admin_user`              | grafana                              |                                                                                                           |
 | `vault_grafana_admin_password`          | grafana                              |                                                                                                           |
 | `vault_grafana_alert_webhook_id`        | grafana, homeassistant               | Shared webhook id: Grafana's contact point posts to it, the HA automation listens on it                     |
+| `vault_homarr_oidc_client_id`           | homarr                               | Client ID of the `Homarr` client in Pocket ID |
+| `vault_homarr_oidc_client_secret`       | homarr                               | Its client secret |
+| `vault_homarr_secret_encryption_key`    | homarr                               | `SECRET_ENCRYPTION_KEY`, 64-char hex (`openssl rand -hex 32`). Encrypts integration credentials in Homarr's DB. Keep it stable: a new key cannot read them and every integration must be re-entered |
 | `vault_jellyfin_api_key`                | homepage                             | Jellyfin API key for widget                                                                               |
 | `vault_pbs_encryption_key`              | proxmox-backup-client                | PBS client-side encryption key (JSON, `kdf: none`). Chunks are encrypted in the container, so the NAS and every copy made from it hold ciphertext. **Losing it loses every encrypted backup** — escrow it outside the homelab and never in Vaultwarden, which PBS itself backs up. See [`docs/pbs-encryption-and-restore.md`](../docs/pbs-encryption-and-restore.md) |
 | `vault_pbs_oidc_client_id`              | proxmox-backup-server                | Client ID of the `Proxmox Backup Server` client in Pocket ID (`pocket-id` realm) |
@@ -731,7 +734,7 @@ rebuild of that container would lose it.
 | `node_exporter` | all LXC | System metrics (port 9100), plus systemd unit state scoped to the `pbs-backup` units |
 | `cadvisor` | all LXC (except pbs) | Container metrics (port 9338) |
 | `promtail` | all LXC (except monitoring, pbs) | Ships container logs to Loki (Podman socket discovery) |
-| `socket-proxy` | all LXC (except pbs) | Read-only Docker API on `:2375` for Homepage container status and stats |
+| `socket-proxy` | all LXC (except pbs) | Read-only Docker API on `:2375` for Homepage container status and stats, and Homarr's container inventory |
 
 ### Data retention
 
@@ -802,6 +805,7 @@ The `blackbox_exporter` role probes the following HTTP endpoints every 15 s and 
 | Homepage | `http://192.168.8.44:3000` |
 | Homepage (maison) | `http://192.168.8.44:3001` — `service: homepage-maison` |
 | Mealie | `http://192.168.8.44:9000/api/app/about` |
+| Homarr | `http://192.168.8.44:7575/api/health/live` |
 | Karakeep | `http://192.168.8.51:3000/api/health` |
 | Excalidraw | `http://192.168.8.50:3000/health` |
 | Umami | `http://192.168.8.42:3001` |
@@ -1273,7 +1277,7 @@ registration stays off, so a sign-in can never create a second, empty account.
 
 **Family accounts.** Pocket ID group `homelab_family` (display name `homelab-family`) holds
 non-admin family members; `pmoreau` is in it too. Its clients: Jellyfin, Immich, Mealie,
-Vaultwarden, BookOrbit (allowed groups `homelab-admins` + `homelab-family`). Everything else —
+Vaultwarden, BookOrbit, Homarr (allowed groups `homelab-admins` + `homelab-family`). Everything else —
 the oauth2-proxy gate (Grafana is Admin for anyone who passes), Proxmox, PBS, Penpot,
 Karakeep, Home Assistant — stays `homelab_admins` only. Their dashboard is
 `https://maison.moreaulab.ca` (see *Family dashboard*). Adding someone:
@@ -1306,11 +1310,14 @@ Karakeep, Home Assistant — stays `homelab_admins` only. Their dashboard is
    what lets discovery reach Pocket ID through split DNS. Password login stays on
    (`DISABLE_LOCAL_AUTH` unset): the role signs in to the admin API with
    `vault_bookorbit_admin_user` to register Prowlarr and Transmission.
+7. Homarr: nothing; the first sign-in creates the account, with what the Homarr group
+   `homelab_family` is granted.
 
 | App | Configured in | Callback URLs | Break-glass |
 | --- | ------------- | ------------- | ----------- |
 | Immich | Admin → Settings → OAuth Authentication (issuer `https://id.moreaulab.ca`, scope `openid email profile`, auto register off); account linked from Account Settings → OAuth. Password Login turned off (Administration → Settings → Authentication) | `https://photos.moreaulab.ca/auth/login`, `https://photos.moreaulab.ca/user-settings`, `app.immich:///oauth-callback` (mobile) | `podman exec immich_server immich-admin enable-password-login` on lxc-immich |
 | Mealie | `mealie.env.j2` (`OIDC_*`, secret in the vault); `FORWARDED_ALLOW_IPS` = lxc-gateway so the redirect URI is https. Existing account matched by email (verified in Pocket ID), `OIDC_USER_GROUP=homelab_family` (normal users), `OIDC_ADMIN_GROUP=homelab_admins` (admin flag re-applied every sign-in). `ALLOW_PASSWORD_LOGIN=false`, `OIDC_AUTO_REDIRECT=true`: the login page goes straight to Pocket ID | `https://recipes.moreaulab.ca/login` | `ALLOW_PASSWORD_LOGIN=true` + redeploy, then `/login?direct=1` |
+| Homarr | `homarr.env.j2` (`AUTH_OIDC_*`, secret in the vault); `AUTH_PROVIDERS=oidc` only, `AUTH_OIDC_AUTO_LOGIN=true`. `HOMARR_TRUSTED_PROXIES` = lxc-gateway. Roles come from Homarr groups named like the Pocket ID groups: `homelab_admins` (set as admin group during onboarding), `homelab_family` | `https://homarr.moreaulab.ca/api/auth/callback/oidc` | Add `credentials` to `AUTH_PROVIDERS` + redeploy, then create a local user with `homarr` CLI in the container |
 | Karakeep | `karakeep.env.j2` (`OAUTH_*`, secret in the vault). PKCE always on. Existing account linked by email on first sign-in (done; the dangerous-linking flag that needed was removed). `DISABLE_PASSWORD_AUTH=true` and `karakeep_disable_signups: true`: no login form, no new accounts; no group check in Karakeep, so the Pocket ID client's allowed group is the gate. The browser extension and mobile apps keep using API keys | `https://bookmarks.moreaulab.ca/api/auth/callback/custom` | `DISABLE_PASSWORD_AUTH=false` + redeploy |
 | Penpot | `penpot.env.j2` (`enable-login-with-oidc`, `PENPOT_OIDC_*`, secret in the vault). No PKCE (Penpot sends none). `disable-registration` blocks OIDC sign-ups. `PENPOT_SSRF_ALLOWED_HOSTS=id.moreaulab.ca`: Penpot's SSRF guard refuses private addresses, and split DNS resolves Pocket ID to Traefik, so discovery failed without it. Linking the existing password account **requires `email_verified=true`**, so the Pocket ID user has "Email address is verified" ticked. `disable-login-with-password`: Pocket ID only | `https://penpot.moreaulab.ca/api/auth/oidc/callback` | Drop `disable-login-with-password` from `PENPOT_FLAGS` + redeploy |
 | Proxmox VE | `pve_oidc` role (`proxmox.yaml`): realm `pocket-id` (default), `username-claim username` so the user is `pmoreau@pocket-id`, `groups-claim groups` with autocreate + overwrite, so Pocket ID's `homelab_admins` lands in `homelab_admins-pocket-id` (Administrator on `/`). No PKCE. Realm settings apply only at creation: change with `pveum realm modify` | `https://pve.moreaulab.ca`, `https://192.168.8.10:8006` (PVE sends the page origin) | `root@pam` / `pmoreau@pam` (Realm: Linux PAM) |
@@ -1615,6 +1622,41 @@ commentary until the 8192-token context filled (`LengthFinishReasonError`); the 
 model transcribed the same photo in 466 tokens / 22 s. Ollama serves one request at a time,
 so a stuck import makes later AI calls time out: `Restart-Service Ollama` on the PC clears it.
 While the PC is off or Ollama is stopped, only the AI features fail.
+
+## Homarr (lxc-tools)
+
+`homarr` runs `ghcr.io/homarr-labs/homarr` (v2) as one Quadlet unit, served at
+`https://homarr.moreaulab.ca`. It is the interactive dashboard next to Homepage: boards,
+apps and integrations live in its SQLite DB and are edited in the UI, not in this repo.
+The Traefik router has **no** `oauth2-auth`: Homarr signs in with Pocket ID itself (OIDC
+only, auto-login), and its API keys and MCP endpoint must work without the SSO redirect.
+
+Unlike the other services on lxc-tools it is **not** on host networking: inside the
+container Next.js binds `0.0.0.0:3000` and its websocket server `:3001` behind nginx on
+`:7575`, and homepage / homepage-maison own `:3000` / `:3001` on the host. It sits on the
+bridge at the pinned `10.88.0.241` and publishes only `:7575`, so Redis and Next.js stay
+inside. lxc-tools went from 1 GB to 2 GB RAM for it.
+
+The containers page reads every LXC's read-only `socket-proxy` (`DOCKER_ENDPOINTS`, one
+`inventory`-only endpoint per host in `homarr_docker_hosts`, default `lxc:!lxc-pbs`). The
+proxies are GET-only (`POST=0`), so start/stop/restart from Homarr is not available.
+
+Data (`/appdata`: DB, Redis dump, icons) is under `/opt/docker/homarr/appdata` on the rootfs.
+`host_vars/lxc-tools.yaml` adds it to the PBS snapshot as a second archive, `homarr.pxar`
+(`pbs_backup_extra_archives`). Restoring it needs the same `vault_homarr_secret_encryption_key`,
+or the stored integration credentials are unreadable.
+
+Apps and integrations were seeded once (2026-12-20) from `roles/homepage/config/services.yaml`
+through Homarr's API: one app per Homepage tile, plus integrations for Jellyfin, Immich,
+Radarr, Sonarr, Prowlarr, Seerr, Transmission, PVE (the Homepage PVE token), Traefik
+(`:8082`), Prometheus and Home Assistant, with the same URLs and vault credentials as
+Homepage's widgets. From then on Homarr's DB is the source of truth: a new service gets its
+app and integration in the Homarr UI, and a rotated key must be changed there as well. Skip
+onboarding's "import containers" step: it makes one app per container, sidecars included,
+with wrong URLs for host-network containers.
+
+First sign-in: onboarding asks for the admin group; enter `homelab_admins`. Create a
+`homelab_family` group in Management → Users → Groups for family members' permissions.
 
 ## Homepage (lxc-tools)
 

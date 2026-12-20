@@ -1,0 +1,20 @@
+[Unit]
+Description=Homarr dashboard
+
+[Container]
+ContainerName=homarr
+Image=ghcr.io/homarr-labs/homarr:v2.17.1
+# Bridge, not host networking like the other services on lxc-tools: inside the container
+# Next.js binds 0.0.0.0:3000 and its websocket server 0.0.0.0:3001 behind nginx on :7575,
+# and homepage / homepage-maison already own :3000 / :3001 on the host. Pinned IP and a
+# single published port, so only nginx's :7575 reaches the LAN (Redis and Next.js stay inside).
+IP=10.88.0.241
+PublishPort=7575:7575
+Volume=/opt/docker/homarr/appdata:/appdata
+EnvironmentFile=/opt/docker/homarr/homarr.env
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

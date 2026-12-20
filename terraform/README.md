@@ -96,7 +96,7 @@ Both modules need a `terraform.tfvars`. Key values to set:
 | lxc-media         | 111   | 192.168.8.41 | Jellyfin, Transmission, Book Orbit, service-watcher  |
 | lxc-essere        | 112   | 192.168.8.42 | Directus, react                                      |
 | lxc-monitoring    | 113   | 192.168.8.43 | Prometheus, Loki, Grafana                            |
-| lxc-tools         | 114   | 192.168.8.44 | Homepage                                             |
+| lxc-tools         | 114   | 192.168.8.44 | Homepage, Homarr, Mealie (2 GB RAM)                  |
 | lxc-vault         | 115   | 192.168.8.45 | Vaultwarden                                          |
 | lxc-immich        | 116   | 192.168.8.46 | Immich photo management                              |
 | lxc-homeassistant | 117   | 192.168.8.47 | Home automation                                      |

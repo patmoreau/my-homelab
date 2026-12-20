@@ -1,0 +1,17 @@
+- name: Create folder
+  ansible.builtin.file:
+    path: "{{ docker_compose_dir }}/homarr"
+    state: directory
+    mode: "0755"
+
+# SQLite DB, Redis dump and uploaded icons. On the LXC rootfs like Mealie's data (lxc-tools
+# has no /data volume); host_vars/lxc-tools.yaml adds it to the PBS snapshot as homarr.pxar.
+# The image runs as root (PUID/PGID 0), so 0755 is enough.
+- name: Create appdata directory
+  ansible.builtin.file:
+    path: "{{ docker_compose_dir }}/homarr/appdata"
+    state: directory
+    mode: "0755"
+
+- name: Deploy via Podman Quadlet
+  ansible.builtin.include_tasks: podman.yaml

@@ -11,6 +11,7 @@ traefik_conf_files:
   - filestash.yaml
   - grafana.yaml
   - holefeeder.yaml
+  - homarr.yaml
   - homeassistant.yaml
   - homepage.yaml
   - immich.yaml

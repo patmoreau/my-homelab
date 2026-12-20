@@ -1,0 +1,4 @@
+---
+# LXCs whose socket-proxy Homarr lists containers from: the same hosts as the socket-proxy
+# play in site.yaml (lxc:!lxc-pbs).
+homarr_docker_hosts: "{{ groups['lxc'] | difference(['lxc-pbs']) }}"

@@ -28,7 +28,7 @@ diagram in the same change (see the Diagram Update Rule in `AGENTS.md`).
 | lxc-media         | 111  | 192.168.8.41 | Jellyfin (GPU), Seerr, Radarr, Sonarr, Prowlarr, FlareSolverr, Transmission, Book Orbit, Filestash, service-watcher |
 | lxc-essere        | 112  | 192.168.8.42 | Essere (Directus, web, Postgres), Umami, GitHub runner                                        |
 | lxc-monitoring    | 113  | 192.168.8.43 | Prometheus, Loki, Grafana, Blackbox exporter, PVE exporter                                    |
-| lxc-tools         | 114  | 192.168.8.44 | Homepage dashboards (home, maison), Mealie                                                    |
+| lxc-tools         | 114  | 192.168.8.44 | Homepage dashboards (home, maison), Homarr, Mealie                                            |
 | lxc-vault         | 115  | 192.168.8.45 | Vaultwarden (Bitwarden-compatible)                                                            |
 | lxc-immich        | 116  | 192.168.8.46 | Immich photo management, Immich Public Proxy (public share links)                             |
 | lxc-homeassistant | 117  | 192.168.8.47 | Home Assistant, Matter Hub (eth2: IoT network 192.168.10.x via VLAN 10)                       |
