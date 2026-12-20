@@ -16,3 +16,9 @@ pbs_client_encryption_key_path: /etc/proxmox-backup/encryption-key.json
 # be a statement that losing it costs nothing. See host_vars/lxc-monitoring.yaml for the one
 # case in this homelab.
 pbs_backup_excludes: []
+
+# Further directories to put in the same snapshot, each as its own pxar archive, for hosts
+# whose data lives in more than one place on the rootfs (lxc-tools: Mealie and Homarr). A list
+# of {name, path}; `name` becomes `<name>.pxar`. pbs_backup_excludes applies to the main path
+# only.
+pbs_backup_extra_archives: []

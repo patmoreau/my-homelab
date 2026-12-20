@@ -8,15 +8,19 @@ EnvironmentFile=/etc/proxmox-backup/pbs-client.env
 
 # Fail loudly if the configured backup path is missing.
 ExecStartPre=/usr/bin/test -d {{ pbs_backup_path | default('/data') }}
+{% for archive in pbs_backup_extra_archives %}
+ExecStartPre=/usr/bin/test -d {{ archive.path }}
+{% endfor %}
 
 # Backs up the directory mapped inside the LXC container to a pxar archive
+{% set extra_archives %}{% for archive in pbs_backup_extra_archives %} {{ archive.name }}.pxar:{{ archive.path }}{% endfor %}{% endset %}
 {% if pbs_client_encryption_key | length > 0 %}
 # --keyfile makes this an encrypted backup: chunks are encrypted here, before they leave the
 # container. Snapshots taken before this was enabled stay readable but do not dedup against the
 # encrypted ones, so the first encrypted run rewrites the whole archive.
-ExecStart=/usr/bin/proxmox-backup-client backup {{ pbs_backup_archive_name | default('data') }}.pxar:{{ pbs_backup_path | default('/data') }} --keyfile {{ pbs_client_encryption_key_path }}
+ExecStart=/usr/bin/proxmox-backup-client backup {{ pbs_backup_archive_name | default('data') }}.pxar:{{ pbs_backup_path | default('/data') }}{{ extra_archives }} --keyfile {{ pbs_client_encryption_key_path }}
 {% else %}
-ExecStart=/usr/bin/proxmox-backup-client backup {{ pbs_backup_archive_name | default('data') }}.pxar:{{ pbs_backup_path | default('/data') }}
+ExecStart=/usr/bin/proxmox-backup-client backup {{ pbs_backup_archive_name | default('data') }}.pxar:{{ pbs_backup_path | default('/data') }}{{ extra_archives }}
 {% endif %}
 SyslogIdentifier=pbs-client
 
