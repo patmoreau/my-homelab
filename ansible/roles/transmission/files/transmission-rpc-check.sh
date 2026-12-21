@@ -77,7 +77,6 @@ if [ "$code" = "409" ] || [ "$code" = "200" ] || [ "$code" = "401" ]; then
 else
   up=0
   failures=$((failures + 1))
-  logger -t transmission-rpc-check "RPC probe failed (HTTP ${code:-none}), consecutive failures: $failures/$effective_threshold${nfs_blocked:+ (blocked in NFS: $nfs_blocked)}"
 fi
 
 # Any thread in uninterruptible sleep inside NFS means the kernel is waiting on the NAS, not that
@@ -100,6 +99,11 @@ if [ "$nfs_blocked" -eq 1 ]; then
   effective_threshold=$blocked_threshold
 else
   effective_threshold=$threshold
+fi
+
+# Logged only now: the threshold and the NFS state are not known before this point.
+if [ "$up" -eq 0 ]; then
+  logger -t transmission-rpc-check "RPC probe failed (HTTP ${code:-none}), consecutive failures: $failures/$effective_threshold (blocked in NFS: $nfs_blocked)"
 fi
 
 if [ "$up" -eq 0 ] && [ "$failures" -ge "$effective_threshold" ] && [ "$nfs_written" -gt "$nfs_prev" ]; then
