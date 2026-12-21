@@ -69,6 +69,17 @@ mounted `/downloads`). This does not reduce the bytes the NAS eventually receive
 finished file is still written once — but it changes their shape from random piece writes
 to one sequential write per completed file, which is the pattern SMR handles acceptably.
 
+The Proxmox host also caps unwritten page cache for the `nas-media` mount at 1 GB
+(`pve_nas_write_cap_bytes` in `pve_tuning`). The kernel default follows host RAM (~6.7 GB),
+which is more than the 6 GB lxc-media may use in total. On 2026-12-21 a 29 GB film being
+moved to the NAS held 4.8 GB of writeback in the container's memory and froze every service
+in it, SSH included. With the cap the copy waits instead of its neighbours. The setting is
+lost on remount, so `pve-nas-write-cap.timer` reapplies it every minute. To check it:
+
+```bash
+cat /sys/class/bdi/$(mountpoint -d /mnt/pve/nas-media)/{max_bytes,strict_limit}
+```
+
 ## The actual fix
 
 Replace the two `WD40EFAX` drives with CMR: WD Red Plus (`WD40EFPX` / `WD40EFZX`) or

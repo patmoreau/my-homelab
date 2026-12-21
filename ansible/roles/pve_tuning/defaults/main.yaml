@@ -2,3 +2,10 @@
 # Cap the ZFS ARC so it doesn't compete with VM/LXC memory (~6 GiB).
 zfs_arc_max_bytes: 6508511232
 # timezone is inherited from group_vars/all/main.yaml (America/Montreal).
+
+# Unwritten data each listed NFS mount may hold in page cache. The kernel default follows host
+# RAM (~6.7 GB), more than lxc-media's 6 GB limit: one large film copied to the slow NAS filled
+# the container's memory with writeback and froze every service in it (2026-12-21).
+pve_nas_write_cap_bytes: 1073741824
+pve_nas_write_cap_mounts:
+  - /mnt/pve/nas-media

@@ -1904,7 +1904,7 @@ inventory and roadmap):
 | `pve_admin` | `terraform-admin` automation user + SSH key + single `NOPASSWD:ALL` sudoers file |
 | `pve_storage` | NFS storage stores (`nas-media/photos/backups`) via `pvesm` (idempotent); `pve-guests` drop-in holds guest autostart until the stores are mounted (`pve_nas_wait_timeout`, default 300s) |
 | `pve_nas_idmap` | `/etc/subuid` + `/etc/subgid` entries for unprivileged-LXC UID/GID mapping |
-| `pve_tuning` | ZFS ARC cap (`zfs_arc_max`) + timezone |
+| `pve_tuning` | ZFS ARC cap (`zfs_arc_max`), timezone, 1 GB cap on unwritten page cache for the `nas-media` mount (`pve-nas-write-cap.timer`, see [`docs/nas-smr-write-performance.md`](../docs/nas-smr-write-performance.md)) |
 | `pve_api_access` | PVE `pveum` groups/users/tokens/ACLs (create-if-missing) |
 | `pve_oidc` | Pocket ID OpenID realm `pocket-id` (default login realm), group `homelab_admins-pocket-id` with Administrator on `/` (create-if-missing) |
 | `node_exporter_pkg` | `prometheus-node-exporter` (Debian package) for hosts with no Quadlet runtime: the hypervisor and lxc-pbs. Retires any hand-installed binary unit it finds first — both bind :9100 |

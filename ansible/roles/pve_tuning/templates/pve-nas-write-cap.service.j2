@@ -1,0 +1,6 @@
+[Unit]
+Description=Cap unwritten page cache on the NAS mounts
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/pve-nas-write-cap {{ pve_nas_write_cap_bytes }} {{ pve_nas_write_cap_mounts | join(' ') }}
