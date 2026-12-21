@@ -8,6 +8,10 @@ Image=pgvector/pgvector:pg16
 # Postgres listens on 5432, reached by the app over 127.0.0.1 (no Quadlet .pod on 4.9).
 IP=10.88.0.244
 PublishPort=3001:3000
+# For bookorbit-app's Pocket ID sign-in: the app shares this container's /etc/hosts and
+# cannot take --add-host itself. lxc-media's DNS (router VPN policy) does not answer the
+# internal moreaulab.ca names, so map the issuer to Traefik.
+PodmanArgs=--add-host {{ pocket_id_domain }}:{{ hostvars['lxc-gateway'].ansible_host }}
 Volume=/data/bookorbit/postgres:/var/lib/postgresql/data
 EnvironmentFile=/opt/docker/bookorbit/bookorbit.env
 HealthCmd=pg_isready -U bookorbit -d bookorbit

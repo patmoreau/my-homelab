@@ -118,6 +118,10 @@ before a Jellyfin upgrade: a release that breaks the plugin API leaves only loca
   `https://jellyfin.moreaulab.ca/sso/oidc/start/qc?code=<code>`.
 - Dashboard → Networking → **Known proxies** = `lxc-gateway` (192.168.8.40). Without it
   the plugin's login rate limit sees every visitor as Traefik and shares one bucket.
+- DNS: lxc-media is on the router's VPN policy, so its lookups do not get the internal
+  `*.moreaulab.ca` answers. `id.moreaulab.ca` is mapped to Traefik with `--add-host` in the
+  `jellyfin` and `bookorbit-db` Quadlet units. Without it the login fails with "OIDC
+  discovery failed … Name or service not known" (since `id` left the tunnel, 2026-12-19).
 - Rollback: `/opt/docker/jellyfin-pre-sso-20261213.tar.gz` on lxc-media (config before the
   plugin, taken with Jellyfin stopped); uninstall per the plugin's `docs/recovery.md`.
 

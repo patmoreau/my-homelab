@@ -6,6 +6,10 @@ ContainerName=jellyfin
 Image=ghcr.io/linuxserver/jellyfin:12.2ubu2604-ls54
 IP=10.88.0.241
 PublishPort=8096:8096
+# The SSO plugin fetches Pocket ID's discovery document from here. lxc-media is on the
+# router's VPN policy, whose DNS does not answer the internal moreaulab.ca names, so map
+# the issuer to Traefik. AddHost= via PodmanArgs for podman 4.9 (same as seerr).
+PodmanArgs=--add-host {{ pocket_id_domain }}:{{ hostvars['lxc-gateway'].ansible_host }}
 EnvironmentFile=/opt/docker/jellyfin/jellyfin.env
 # VAAPI hardware transcoding. encoding.xml has pointed at this node since the LXC got
 # gpu_passthrough, but the device was never handed to the container, so every "hardware"
