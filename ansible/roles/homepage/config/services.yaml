@@ -528,7 +528,7 @@
 # Homepage has no GitHub widget, so these are `customapi` tiles over the GitHub search
 # API, proxied server-side (the token never reaches the browser). Search is capped at 30
 # requests/minute per token and the widget default is a 10s poll, hence the explicit
-# 5-minute refreshInterval on all three — leave it in place when adding a fourth.
+# 5-minute refreshInterval on all three — leave it in place when adding another.
 # Scope is `user:patmoreau`, which covers every repo owned by the account.
 - GitHub:
     - Open PRs:
@@ -597,3 +597,22 @@
             - field: total_count
               label: Repos pending
               format: number
+
+    # The names behind the count above, for my-homelab only: service-watcher reads them off
+    # the Dependency Dashboard, so no GitHub token or search quota is involved. Rows open
+    # the dashboard, where the box gets ticked. LAN port, as for the QNAP tile.
+    - Pending Updates:
+        icon: mdi-package-up
+        href: https://github.com/patmoreau/my-homelab/issues/1
+        description: my-homelab updates awaiting your tick
+        widget:
+          type: customapi
+          url: http://192.168.8.41:3000/api/renovate
+          refreshInterval: 300000
+          display: dynamic-list
+          mappings:
+            items: items
+            name: title
+            label: kind
+            limit: 10
+            target: '{url}'

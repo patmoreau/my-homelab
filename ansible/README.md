@@ -1820,7 +1820,7 @@ Conventions:
 
 ### Dev tab (GitHub via customapi)
 
-Homepage ships no GitHub widget, so the three tiles in the `GitHub` group are
+Homepage ships no GitHub widget, so the first three tiles in the `GitHub` group are
 `customapi` calls against the GitHub search API, authenticated with
 `vault_github_dashboard_token`. Homepage fetches them server-side, so the token stays on
 `lxc-tools` and never reaches the browser.
@@ -1841,13 +1841,17 @@ Homepage ships no GitHub widget, so the three tiles in the `GitHub` group are
   repos. Two caveats: the count is repos holding something, not individual updates, and
   the index lags a dashboard edit by a minute or two. It breaks if Renovate ever renames
   that heading.
+- **Pending Updates** names those updates, for `my-homelab` only. It is a `dynamic-list`
+  over `items[]` from service-watcher's `/api/renovate` on `lxc-media`, which already reads
+  the Dependency Dashboard, so it needs no token. The right-hand column is `approval` or
+  `scheduled` (rate-limited), and each row opens the dashboard to tick the box.
 
 Two headers are load-bearing beyond the token. GitHub refuses any request without a
 `User-Agent` (403 `Request forbidden by administrative rules`) and Homepage's proxy sends
-none of its own, so each tile sets `User-Agent: moreaulab-homepage`. And the search API
+none of its own, so each GitHub API tile sets `User-Agent: moreaulab-homepage`. And the search API
 allows 30 requests/minute per token while the widget default is a 10-second poll, which
 would rate-limit all three within the minute — hence the explicit
-`refreshInterval: 300000`. Copy both onto any tile added to this group.
+`refreshInterval: 300000`. Copy both onto any GitHub API tile added to this group.
 
 ### Router widget (openwrt)
 
