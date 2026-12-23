@@ -1,0 +1,13 @@
+{
+  "name": "essere-directus-otel",
+  "private": true,
+  "description": "OpenTelemetry for the stock Directus image, mounted read-only at /otel",
+  "dependencies": {
+    "@opentelemetry/instrumentation": "0.303.0",
+    "@opentelemetry/instrumentation-express": "0.75.0",
+    "@opentelemetry/instrumentation-http": "0.303.0",
+    "@opentelemetry/instrumentation-pg": "0.80.0",
+    "@opentelemetry/sdk-node": "0.303.0",
+    "import-in-the-middle": "3.0.0"
+  }
+}

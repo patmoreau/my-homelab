@@ -803,6 +803,13 @@ ansible/roles/promtail/tests/test_log_levels.py
 Tempo stores traces: what one request did, step by step, with timings. Look at them in Grafana
 under Drilldown → Traces. Tempo has no login and is only reachable on the LAN, like Loki.
 
+| Sender | How |
+|--------|-----|
+| `essere_directus` | `roles/essere/files/otel`, installed next to the stock image and loaded with `NODE_OPTIONS`. Traces HTTP requests, Express routes and Postgres queries |
+
+- **Query strings are never recorded.** Directus accepts `access_token` in the URL.
+  `tracing.mjs` redacts them; keep that when changing it.
+- Health checks are not traced.
 - Name a new sender's `OTEL_SERVICE_NAME` after its container, so Grafana can link its traces
   to its logs, and send to `http://192.168.8.43:4318`.
 

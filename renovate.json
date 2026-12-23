@@ -30,6 +30,12 @@
       "enabled": false
     },
     {
+      "description": "Except the OpenTelemetry packages mounted into essere's stock Directus image, which no CI builds. They only work together at matching versions",
+      "matchFileNames": ["ansible/roles/essere/files/otel/**"],
+      "enabled": true,
+      "groupName": "essere directus opentelemetry"
+    },
+    {
       "description": "Immich Postgres major bumps need a manual dump/restore — surface on the Dependency Dashboard for approval instead of auto-opening a PR",
       "matchPackageNames": ["ghcr.io/immich-app/postgres"],
       "matchUpdateTypes": ["major"],

@@ -9,6 +9,8 @@ Image=directus/directus:11
 # Shares the postgres netns -> reaches the DB on 127.0.0.1:5432 (DB_HOST in the env file).
 Network=container:essere_postgres
 Volume=/data/directus_uploads:/directus/uploads
+# OpenTelemetry packages, loaded by NODE_OPTIONS in the env file. Traces go to Tempo.
+Volume=/opt/docker/essere/otel:/otel:ro
 EnvironmentFile=/opt/docker/essere/essere.env
 
 [Service]

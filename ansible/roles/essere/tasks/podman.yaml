@@ -11,6 +11,30 @@
     mode: "0600"
   register: essere_env
 
+- name: Copy the Directus OpenTelemetry files
+  ansible.builtin.copy:
+    src: otel/
+    dest: "{{ docker_compose_dir }}/essere/otel/"
+    mode: "0644"
+    directory_mode: "0755"
+  register: essere_otel
+
+- name: Check whether the OpenTelemetry packages are installed
+  ansible.builtin.stat:
+    # npm writes this file last, so it is missing when an earlier install failed.
+    path: "{{ docker_compose_dir }}/essere/otel/node_modules/.package-lock.json"
+  register: essere_otel_installed
+
+# With the Directus image's own npm, so the packages match its Node version.
+- name: Install the Directus OpenTelemetry packages
+  ansible.builtin.command:
+    cmd: >-
+      podman run --rm --user 0 --entrypoint npm
+      -v {{ docker_compose_dir }}/essere/otel:/otel -w /otel
+      docker.io/directus/directus:11 ci --omit=dev --ignore-scripts --no-audit --no-fund
+  when: essere_otel.changed or not essere_otel_installed.stat.exists
+  changed_when: true
+
 - name: Deploy essere Quadlet units
   ansible.builtin.template:
     src: "{{ item }}"
@@ -27,7 +51,7 @@
     name: "{{ item }}"
     # Image rolls are handled by `podman auto-update` (CI deploy job); ansible only
     # restarts when a unit file or the env file changed.
-    state: "{{ 'restarted' if (essere_quadlet.changed or essere_env.changed) else 'started' }}"
+    state: "{{ 'restarted' if (essere_quadlet.changed or essere_env.changed or essere_otel.changed) else 'started' }}"
     daemon_reload: true
   loop:
     - essere-db.service
