@@ -44,12 +44,17 @@ pbs_s3_path_style: true
 pbs_s3_sync_schedule: '04:00'
 pbs_s3_verify_schedule: 'weekly'
 
-# Local cache for the S3 datastore. On the rootfs, which has ~5 GB free: PBS keeps index and
-# metadata here rather than chunks, so it should stay small — but that is an assumption about
-# a backend introduced in 4.0, not something verified over time. If it grows past a couple of
-# GB, lxc-pbs needs its own volume (it has none today; it is absent from storage_volumes in
-# terraform/persistent-storage) before the rootfs fills and takes PBS with it.
-pbs_s3_cache_path: /var/lib/proxmox-backup/s3-cache
+# Local cache for the S3 datastore, on its own 64G volume (lxc-pbs-s3-cache in
+# terraform/persistent-storage). It used to sit on the 8G rootfs on the assumption that PBS
+# keeps only indexes there. It caches data chunks too (the sync writes them through it), so
+# it grows toward the size of the bucket: it reached 4.8G and filled the rootfs to 95% by
+# 2026-12-23. PBS recommends a dedicated 64-128G volume.
+#
+# Changing this does not move an existing datastore: the create task below only runs when the
+# datastore is missing. To move it: `proxmox-backup-manager datastore remove r2-offsite
+# --keep-job-configs true`, then `datastore create` on the new path with the same backend plus
+# `--reuse-datastore true --overwrite-in-use true` (it re-fetches every index from R2).
+pbs_s3_cache_path: /mnt/pbs-s3-cache
 
 # The offsite verify job re-reads everything, every run, instead of skipping snapshots that
 # already look verified.

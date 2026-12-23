@@ -165,6 +165,7 @@ reproducible. (lxc-design was named lxc-penpot until it also took Excalidraw.)
 | holefeeder-data   | 20G  | Holefeeder database                       |
 | karakeep-data     | 20G  | Karakeep bookmarks, archives, search index |
 | design-data       | 32G  | Penpot DB + assets, Excalidraw canvas (lxc-design, was `penpot-data`) |
+| pbs-s3-cache      | 64G  | Local cache of the `r2-offsite` S3 datastore (lxc-pbs, mounted at `/mnt/pbs-s3-cache`, not `/data`). It caches chunks, so it grows toward the bucket size |
 
 Raising a `size` and re-applying grows the volume in place (`lvextend` +
 online `resize2fs`). Lowering it is ignored — shrinking ext4 needs an unmount and

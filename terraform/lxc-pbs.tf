@@ -26,6 +26,8 @@ module "pbs" {
 
   mounts = [
     { host = "/mnt/pve/nas-backups", mp = "/mnt/nas-backups" },
+    # Local cache of the r2-offsite S3 datastore (persistent-storage: lxc-pbs-s3-cache).
+    { host = "/mnt/containers/lxc-pbs-s3-cache", mp = "/mnt/pbs-s3-cache" },
   ]
 
   nas_idmap = {

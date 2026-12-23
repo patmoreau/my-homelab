@@ -165,6 +165,10 @@ Two conclusions:
   run does not need to fit the datastore on lxc-pbs's 7.8 GB root filesystem. No resize
   needed.
 
+  > **Update 2026-12-23:** true for verify, but the sync does write chunks through the
+  > cache. By December it held 4.8 GB and the rootfs was 95% full. The cache now lives on
+  > its own 64G volume at `/mnt/pbs-s3-cache` (`pbs_s3_cache_path`).
+
 Cost per full run, at 5.13 GB / ~1837 chunks:
 
 | item | amount |

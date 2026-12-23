@@ -47,5 +47,9 @@ variable "storage_volumes" {
     "lxc-holefeeder"      = { vmid = 119, size = "20G", storage_name = "local-lvm", disk_name = "holefeeder-data" },
     "lxc-design"          = { vmid = 120, size = "32G", storage_name = "local-lvm", disk_name = "design-data" },
     "lxc-karakeep"        = { vmid = 121, size = "20G", storage_name = "local-lvm", disk_name = "karakeep-data" },
+    # Local cache of the r2-offsite S3 datastore. PBS caches data chunks there, not only
+    # indexes, so it grows toward the size of the bucket: on lxc-pbs's 8G rootfs it reached
+    # 4.8G and filled the disk to 95%. PBS recommends a dedicated 64-128G volume.
+    "lxc-pbs-s3-cache" = { vmid = 118, size = "64G", storage_name = "local-lvm", disk_name = "pbs-s3-cache" },
   }
 }
