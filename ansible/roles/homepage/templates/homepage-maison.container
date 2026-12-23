@@ -4,7 +4,7 @@ Description=Homepage family dashboard (maison)
 [Container]
 ContainerName=homepage-maison
 # Keep in step with homepage.container (Renovate bumps both).
-Image=ghcr.io/gethomepage/homepage:v2.10.0
+Image=ghcr.io/gethomepage/homepage:v2.11.0
 # Host networking, same reason as homepage.container; PORT (env file) moves it off :3000.
 Network=host
 Volume=/opt/docker/homepage-maison/config:/app/config
