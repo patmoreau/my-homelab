@@ -4,7 +4,8 @@
   "description": "Node.js service watcher and API for homelab",
   "main": "src/index.js",
   "scripts": {
-    "start": "node src/index.js"
+    "start": "node src/index.js",
+    "test": "node --test"
   },
   "dependencies": {
     "@prometheus-io/client": "^0.16.1",

@@ -28,7 +28,7 @@ app.get("/api/qnap", (req, res) => {
 });
 
 // The homepage reads this from its own origin, so the browser needs CORS to allow it.
-// Read-only counts, so only the one origin is allowed.
+// Read-only data, so only the one origin is allowed.
 app.get("/api/renovate", (req, res) => {
   res.set("Access-Control-Allow-Origin", "https://home.moreaulab.ca");
   res.json(renovateWatcher.getStatus());

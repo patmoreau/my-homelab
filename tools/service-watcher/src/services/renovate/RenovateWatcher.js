@@ -2,7 +2,17 @@
 // needs no token for a public repo. Unauthenticated search allows roughly 10 requests a
 // minute, so one poll every 10 minutes (three requests) sits far inside that.
 const GITHUB_API = "https://api.github.com";
-const APPROVAL_LINE = /^ - \[ \] <!-- (?:unschedule|approve)-branch=/gm;
+// Dashboard checkboxes that need a click carry an unschedule-branch or approve-branch
+// marker. The "create all" line has neither, so it stays out.
+const PENDING_LINE = /^ - \[ \] <!-- (unschedule|approve)-branch=\S+ -->(.+)$/gm;
+
+// "chore(deps): update postgres docker tag to v19 (`image`)" -> "postgres docker tag to v19"
+const shortTitle = (line) =>
+  line
+    .trim()
+    .replace(/^\w+(?:\([^)]*\))?!?: /, "")
+    .replace(/^update /i, "")
+    .replace(/ \(`.*`\)$/, "");
 
 class RenovateWatcher {
   constructor() {
@@ -11,7 +21,7 @@ class RenovateWatcher {
     this.timer = null;
     this.repo = process.env.RENOVATE_REPO || "patmoreau/my-homelab";
     this.dashboardIssue = process.env.RENOVATE_DASHBOARD_ISSUE || "1";
-    this.counts = { open: null, renovate: null, approvals: null, lastCheck: null };
+    this.counts = { open: null, renovate: null, approvals: null, items: [], lastCheck: null };
   }
 
   start() {
@@ -38,6 +48,17 @@ class RenovateWatcher {
     return res.json();
   }
 
+  // Updates waiting on a click. They only exist as dashboard checkboxes, so each one links
+  // to the dashboard issue.
+  pendingItems(body) {
+    const url = `https://github.com/${this.repo}/issues/${this.dashboardIssue}`;
+    return [...(body || "").matchAll(PENDING_LINE)].map(([, marker, title]) => ({
+      title: shortTitle(title),
+      kind: marker === "approve" ? "approval" : "scheduled",
+      url,
+    }));
+  }
+
   async poll() {
     const search = (query) =>
       this.getJson(`/search/issues?per_page=1&q=${encodeURIComponent(`repo:${this.repo} ${query}`)}`);
@@ -48,12 +69,12 @@ class RenovateWatcher {
         search("is:pr is:open author:app/renovate"),
         this.getJson(`/repos/${this.repo}/issues/${this.dashboardIssue}`),
       ]);
+      const items = this.pendingItems(dashboard.body);
       this.counts = {
         open: open.total_count,
         renovate: renovate.total_count,
-        // Dashboard checkboxes that need a click carry an unschedule-branch or approve-branch
-        // marker. The "create all" line has neither, so it stays out of the count.
-        approvals: (dashboard.body.match(APPROVAL_LINE) || []).length,
+        approvals: items.length,
+        items,
         lastCheck: Date.now(),
       };
     } catch (error) {

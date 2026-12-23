@@ -29,7 +29,7 @@ command="if grep -qE 'check|resync|repair|recovery|reshape' /proc/mdstat; then g
 | Endpoint            | Description                                           |
 | ------------------- | ----------------------------------------------------- |
 | `GET /api/qnap`     | Current QNAP state as JSON                            |
-| `GET /api/renovate` | Open PRs, Renovate PRs and Renovate approvals as JSON |
+| `GET /api/renovate` | Renovate counts and pending updates as JSON           |
 | `GET /metrics`      | Prometheus metrics                                    |
 
 ### Renovate counts
@@ -41,8 +41,15 @@ command="if grep -qE 'check|resync|repair|recovery|reshape' /proc/mdstat; then g
 | `open`      | Open PRs in the repo                                                 |
 | `renovate`  | Open PRs authored by Renovate                                        |
 | `approvals` | Unchecked Renovate Dependency Dashboard items waiting on a click     |
+| `items`     | Those items as `{ title, kind, url }`; `kind` is `approval` or `scheduled`, `url` is the dashboard |
 
-`null` until the first poll succeeds. The repo defaults to `patmoreau/my-homelab` and the dashboard issue to `1`; override with `RENOVATE_REPO` and `RENOVATE_DASHBOARD_ISSUE`. The public API needs no token.
+Counts are `null` and `items` is empty until the first poll succeeds. The repo defaults to `patmoreau/my-homelab` and the dashboard issue to `1`; override with `RENOVATE_REPO` and `RENOVATE_DASHBOARD_ISSUE`. The public API needs no token.
+
+## Tests
+
+```bash
+npm test
+```
 
 ## Key metrics
 
