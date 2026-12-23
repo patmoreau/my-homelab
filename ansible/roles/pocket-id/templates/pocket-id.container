@@ -4,7 +4,7 @@ Before=traefik.service
 
 [Container]
 ContainerName=pocket-id
-Image=ghcr.io/pocket-id/pocket-id:v3.2.0
+Image=ghcr.io/pocket-id/pocket-id:v3.3.0
 NoNewPrivileges=true
 # Host networking like oauth2-proxy: only Traefik on this host reaches it, so skip the
 # bridge and its DNAT/netns leak modes. Listens on :1411.
