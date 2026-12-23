@@ -210,14 +210,17 @@
     - PBS:
         icon: proxmox-backup-server.png
         href: https://pbs.moreaulab.ca
-        siteMonitor: https://pbs.moreaulab.ca
+        # LAN port, not the hostname: the proxmox-backup-client role pins pbs.moreaulab.ca
+        # to lxc-pbs in /etc/hosts on every LXC (backups talk to :8007 directly), so on
+        # lxc-tools the name skips Traefik and :443 is refused.
+        siteMonitor: https://192.168.8.48:8007
         description: Backup Server
         proxmoxNode: homelab
         proxmoxVMID: 118
         proxmoxType: lxc
         widget:
           type: proxmoxbackupserver
-          url: https://pbs.moreaulab.ca
+          url: https://192.168.8.48:8007
           username: {{HOMEPAGE_VAR_PBS_TOKEN_ID}}
           password: {{HOMEPAGE_VAR_PBS_TOKEN_SECRET}}
           fields: ['datastore_usage', 'failed_tasks_24h', 'cpu_usage', 'memory_usage']
