@@ -1,0 +1,19 @@
+[Unit]
+Description=Tempo trace store
+
+[Container]
+ContainerName=tempo
+Image=grafana/tempo:3.1.2
+IP=10.88.0.244
+# 3200 is the query API and health endpoint, 4318 receives traces (OTLP over HTTP).
+PublishPort=3200:3200
+PublishPort=4318:4318
+Volume=/opt/docker/tempo/config/tempo.yaml:/etc/tempo.yaml:ro
+Volume=/data/tempo:/var/tempo
+Exec=-target=all -config.file=/etc/tempo.yaml
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,25 @@
+# 0777 like the other data directories here: the image runs as its own UID (10001).
+- name: Create Tempo data directory
+  ansible.builtin.file:
+    path: /data/tempo
+    state: directory
+    mode: "0777"
+
+- name: Ensure Quadlet directory exists
+  ansible.builtin.file:
+    path: /etc/containers/systemd
+    state: directory
+    mode: "0755"
+
+- name: Deploy tempo Quadlet unit
+  ansible.builtin.template:
+    src: tempo.container
+    dest: /etc/containers/systemd/tempo.container
+    mode: "0644"
+  register: tempo_quadlet
+
+- name: Start tempo
+  ansible.builtin.systemd:
+    name: tempo.service
+    state: "{{ 'restarted' if (tempo_quadlet.changed or tempo_config.changed) else 'started' }}"
+    daemon_reload: true

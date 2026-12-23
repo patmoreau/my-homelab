@@ -28,6 +28,7 @@
     src: datasources.yml.j2
     dest: "{{ docker_compose_dir }}/grafana/config/datasources/datasources.yml"
     mode: "0644"
+  notify: Restart grafana
 
 - name: Copy dashboards.yml
   ansible.builtin.template:

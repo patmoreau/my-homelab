@@ -20,3 +20,18 @@ datasources:
     type: loki
     url: http://{{ hostvars['lxc-monitoring']['ansible_host'] }}:3100
     access: proxy
+
+  - name: Tempo
+    uid: Tempo
+    type: tempo
+    url: http://{{ hostvars['lxc-monitoring']['ansible_host'] }}:3200
+    access: proxy
+    jsonData:
+      # From a span to its container's logs: senders name their service after the container.
+      tracesToLogsV2:
+        datasourceUid: Loki
+        spanStartTimeShift: '-1m'
+        spanEndTimeShift: '1m'
+        tags:
+          - key: service.name
+            value: container

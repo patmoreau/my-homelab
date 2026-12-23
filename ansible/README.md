@@ -766,6 +766,7 @@ rebuild of that container would lose it.
 |------|------|---------|
 | `prometheus` | lxc-monitoring | Metrics collection |
 | `loki` | lxc-monitoring | Log aggregation |
+| `tempo` | lxc-monitoring | Trace store (OTLP over HTTP on port 4318, query API on 3200); see [Traces](#traces) |
 | `grafana` | lxc-monitoring | Dashboards (includes "Homelab Services Health", "Alerts Overview" and "Holefeeder API Errors"); alert state history pushed to Loki |
 | `pve_exporter` | lxc-monitoring | Proxmox metrics (port 9221, host networking) |
 | `blackbox_exporter` | lxc-monitoring | HTTP health probing for all services (port 9115) |
@@ -797,17 +798,26 @@ test runs the pinned Promtail and Loki images locally, so it needs Docker:
 ansible/roles/promtail/tests/test_log_levels.py
 ```
 
+### Traces
+
+Tempo stores traces: what one request did, step by step, with timings. Look at them in Grafana
+under Drilldown → Traces. Tempo has no login and is only reachable on the LAN, like Loki.
+
+- Name a new sender's `OTEL_SERVICE_NAME` after its container, so Grafana can link its traces
+  to its logs, and send to `http://192.168.8.43:4318`.
+
 ### Data retention
 
-Prometheus, Loki and Grafana all write to the same `/data` volume on
+Prometheus, Loki, Tempo and Grafana all write to the same `/data` volume on
 `lxc-monitoring` (the `monitoring-data` LVM volume, **8G** — see
-`terraform/persistent-storage/variables.tf`). Retention is capped in three places
+`terraform/persistent-storage/variables.tf`). Retention is capped in four places
 so it cannot fill:
 
 | What | Where | Policy |
 |------|-------|--------|
 | Prometheus TSDB | `roles/prometheus` Quadlet `Exec=` flags | 15 days **or** 5 GB, whichever comes first |
 | Loki log data | `roles/loki/config/loki-config.yaml` (`compactor` + `limits_config`) | 30 days (720 h), compactor deletes expired chunks |
+| Tempo traces | `roles/tempo/config/tempo.yaml` (`block_retention`) | 3 days. Tempo has no size cap, so watch `/data` after adding a sender |
 | Container stdout logs | Podman → systemd journal | Quadlet containers log to `journald`; capped by the host journald limits |
 | Unused Podman images & build cache | `roles/podman` `podman-prune.timer` | Weekly `podman system prune -af` (Sun 03:30, every LXC — all hosts run Podman) |
 
@@ -891,6 +901,7 @@ The `blackbox_exporter` role probes the following HTTP endpoints every 15 s and 
 | Service watcher | `http://192.168.8.41:3000/api/qnap` |
 | Matter Hub | `http://192.168.8.47:8482/api/health/ready` |
 | Prometheus | `http://192.168.8.43:9090/-/healthy` |
+| Tempo | `http://192.168.8.43:3200/ready` |
 | Traefik | `http://192.168.8.40:8082/metrics` (no ping endpoint enabled) |
 | oauth2-proxy | `http://192.168.8.40:4180/ping` |
 | oauth2-proxy (maison) | `http://192.168.8.40:4181/ping` — `service: oauth2-proxy-maison` |

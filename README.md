@@ -27,7 +27,7 @@ diagram in the same change (see the Diagram Update Rule in `AGENTS.md`).
 | lxc-gateway       | 110  | 192.168.8.40 | Traefik (reverse proxy), oauth2-proxy, Pocket ID (passkey SSO), Cloudflare tunnel             |
 | lxc-media         | 111  | 192.168.8.41 | Jellyfin (GPU), Seerr, Radarr, Sonarr, Prowlarr, FlareSolverr, Transmission, Book Orbit, Filestash, service-watcher |
 | lxc-essere        | 112  | 192.168.8.42 | Essere (Directus, web, Postgres), Umami, GitHub runner                                        |
-| lxc-monitoring    | 113  | 192.168.8.43 | Prometheus, Loki, Grafana, Blackbox exporter, PVE exporter                                    |
+| lxc-monitoring    | 113  | 192.168.8.43 | Prometheus, Loki, Tempo, Grafana, Blackbox exporter, PVE exporter                             |
 | lxc-tools         | 114  | 192.168.8.44 | Homepage dashboards (home, maison), Homarr, Mealie                                            |
 | lxc-vault         | 115  | 192.168.8.45 | Vaultwarden (Bitwarden-compatible)                                                            |
 | lxc-immich        | 116  | 192.168.8.46 | Immich photo management, Immich Public Proxy (public share links)                             |

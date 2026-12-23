@@ -143,6 +143,9 @@ scrape_configs:
       - targets: ['http://{{ hostvars["lxc-monitoring"]["ansible_host"] }}:9090/-/healthy']
         labels:
           service: 'prometheus'
+      - targets: ['http://{{ hostvars["lxc-monitoring"]["ansible_host"] }}:3200/ready']
+        labels:
+          service: 'tempo'
       # Traefik has no ping endpoint enabled; its metrics entrypoint answering proves the
       # process is up without exposing anything new.
       - targets: ['http://{{ hostvars["lxc-gateway"]["ansible_host"] }}:8082/metrics']

@@ -79,6 +79,7 @@
   roles:
     - prometheus
     - loki
+    - tempo
     - grafana
     - pve_exporter
     - blackbox_exporter
