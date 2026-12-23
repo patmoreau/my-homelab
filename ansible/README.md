@@ -776,6 +776,12 @@ rebuild of that container would lose it.
 | `promtail` | all LXC (except monitoring, pbs) | Ships container logs to Loki (Podman socket discovery) |
 | `socket-proxy` | all LXC (except pbs) | Read-only Docker API on `:2375` for Homepage container status and stats, and Homarr's container inventory |
 
+### Log labels
+
+Every container log line in Loki carries `host` (the LXC, e.g. `lxc-media`), `container` and
+`logstream`. Use `{host="lxc-media"}` for everything on one LXC, or add `host` to tell apart
+containers that run on all of them, such as `cadvisor` and `socket-proxy`.
+
 ### Log levels
 
 Promtail gives each container log line a level (`roles/promtail/files/pipeline-stages.yaml`),
