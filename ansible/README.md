@@ -776,6 +776,21 @@ rebuild of that container would lose it.
 | `promtail` | all LXC (except monitoring, pbs) | Ships container logs to Loki (Podman socket discovery) |
 | `socket-proxy` | all LXC (except pbs) | Read-only Docker API on `:2375` for Homepage container status and stats, and Homarr's container inventory |
 
+### Log levels
+
+Promtail gives each container log line a level (`roles/promtail/files/pipeline-stages.yaml`),
+sent to Loki as `level` structured metadata. Loki turns it into the `detected_level` that
+Grafana's Logs view shows. Access logs have no level of their own, so theirs follows the HTTP
+status: 5xx is `error`, 4xx is `warn`, the rest `info`. A line no rule matches falls back to
+Loki's own detection, and shows as `unknown` when that finds nothing either.
+
+When a new service shows as `unknown`, add one of its lines to the test first, then a rule. The
+test runs the pinned Promtail and Loki images locally, so it needs Docker:
+
+```bash
+ansible/roles/promtail/tests/test_log_levels.py
+```
+
 ### Data retention
 
 Prometheus, Loki and Grafana all write to the same `/data` volume on

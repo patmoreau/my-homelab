@@ -1,0 +1,103 @@
+# Gives each line a log level, sent to Loki as `level` structured metadata, from which Loki sets
+# the `detected_level` that Grafana shows. Loki's own detection misses most of these formats
+# and, when it does guess, can take a word in the message for the level. A line that matches
+# nothing here gets no `level`, so that detection still decides.
+#
+# Kept out of the Jinja template because Promtail templates use the same braces.
+# Every format is covered by tests/test_log_levels.py: add a line there before a rule here.
+
+# Match on a copy without colour codes; the stored line keeps them.
+- template:
+    source: plain
+    template: '{{ regexReplaceAll "\\x1b\\[[0-9;]*m" .Entry "" }}'
+
+# Access logs have no level: keep the HTTP status and derive one below.
+# nginx and oauth2-proxy
+- regex:
+    source: plain
+    expression: '^[^\s{\[]+ - .*" (?P<status>[1-5]\d\d) (?:\d+|-)(?: |$)'
+# HAProxy (socket-proxy)
+- regex:
+    source: plain
+    expression: '^\S+ \[[^\]]+\] \S+ \S+ [\d/+-]+ (?P<status>[1-5]\d\d) '
+# Directus
+- regex:
+    source: plain
+    expression: '^\[[\d:.]+\] [A-Z]+ \S+ (?P<status>[1-5]\d\d) [\d.]+ms'
+# Filestash
+- regex:
+    source: plain
+    expression: '^[\d/]+ [\d:]+ HTTP (?P<status>[1-5]\d\d) '
+
+# Serilog compact JSON (`@l` is absent for Information) and Pino (numeric level)
+- regex:
+    source: plain
+    expression: '^\{"(?P<raw>@t)":'
+- regex:
+    source: plain
+    expression: '^\{"@t":.*?"@l":"(?P<raw>\w+)"'
+- regex:
+    source: plain
+    expression: '^\{"level":(?P<raw>\d+),'
+# A level word after an optional timestamp: `[time] [INF]`, `time info:`, `Dec 23 time INF`
+- template:
+    source: untimed
+    template: '{{ regexReplaceAll "^(?:\\[?\\d[\\dTZ:./-]*(?: [\\d:.]+)?\\]? +|[A-Z][a-z]{2} +\\d+ [\\d:]+ )" .plain "" }}'
+- regex:
+    source: untimed
+    expression: "^\\[?(?P<raw>(?i:trace|trc|verbose|vrb|debug|dbg|inf|info|information|notice|wrn\
+      |warn|warning|err|error|crit|critical|alert|emerg|fatal|ftl))(?:\\]|:| |$)"
+# Penpot backend: `[time] I namespace - ...`
+- regex:
+    source: plain
+    expression: '^\[[\d-]+ [\d:.]+\] (?P<raw>[TDIWE]) '
+# NestJS (Immich)
+- regex:
+    source: plain
+    expression: '^\[Nest\] \d+ +- .*? [AP]M +(?P<raw>[A-Z]+) '
+# PostgreSQL
+- regex:
+    source: plain
+    expression: '^[\d-]+ [\d:.]+ \S+ \[\d+\] (?P<raw>[A-Z]+\d?): '
+# Redis and Valkey
+- regex:
+    source: plain
+    expression: '^\d+:[A-Z] \d+ \w+ \d+ [\d:.]+ (?P<raw>[.*#-]) '
+# klog (cAdvisor)
+- regex:
+    source: plain
+    expression: '^(?P<raw>[IWEF])\d{4} [\d:.]+ '
+# Chromium
+- regex:
+    source: plain
+    expression: '^\[[\d:]*\d+/[\d.]+:(?P<raw>[A-Z]+):'
+
+- template:
+    source: level
+    template: >-
+      {{- $raw := "" -}}{{- if .raw -}}{{- $raw = ToLower .raw -}}{{- end -}}
+      {{- $status := "" -}}{{- if .status -}}{{- $status = .status -}}{{- end -}}
+      {{- if regexMatch "^(trace|trc|verbose|vrb|t|10|[.])$" $raw -}}trace
+      {{- else if regexMatch "^(debug[1-5]?|dbg|d|20|-)$" $raw -}}debug
+      {{- else if regexMatch "^(@t|info|inf|information|notice|i|30|[*]|log|detail|hint|statement|context|location|query)$" $raw -}}info
+      {{- else if regexMatch "^(warn|wrn|warning|w|40|#)$" $raw -}}warn
+      {{- else if regexMatch "^(error|err|e|50)$" $raw -}}error
+      {{- else if regexMatch "^(crit|critical|alert|emerg)$" $raw -}}critical
+      {{- else if regexMatch "^(fatal|ftl|f|60|panic)$" $raw -}}fatal
+      {{- else if regexMatch "^5" $status -}}error
+      {{- else if regexMatch "^4" $status -}}warn
+      {{- else if $status -}}info
+      {{- end -}}
+
+# service-watcher prints failures with console.error and everything else with console.log.
+- match:
+    selector: '{container="service-watcher", logstream="stdout"}'
+    stages:
+      - template: {source: level, template: info}
+- match:
+    selector: '{container="service-watcher", logstream="stderr"}'
+    stages:
+      - template: {source: level, template: error}
+
+- structured_metadata:
+    level:
