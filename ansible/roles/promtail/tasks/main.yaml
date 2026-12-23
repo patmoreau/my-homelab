@@ -9,6 +9,7 @@
     src: promtail-config.yaml.j2
     dest: "{{ docker_compose_dir }}/promtail/config/promtail-config.yaml"
     mode: "0644"
+  register: promtail_config
 
 - name: Deploy via Podman Quadlet
   ansible.builtin.include_tasks: podman.yaml

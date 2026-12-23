@@ -14,5 +14,5 @@
 - name: Start promtail
   ansible.builtin.systemd:
     name: promtail.service
-    state: "{{ 'restarted' if promtail_quadlet.changed else 'started' }}"
+    state: "{{ 'restarted' if (promtail_quadlet.changed or promtail_config.changed) else 'started' }}"
     daemon_reload: true
