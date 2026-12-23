@@ -11,6 +11,8 @@ Network=container:penpot-postgres
 # Stock MCP proxy config points at the hostname penpot-mcp, which does not resolve in the shared
 # netns. This swaps in a copy that targets loopback.
 Volume=/opt/docker/penpot/mcp-locations.conf:/etc/nginx/overrides/server.d/mcp-locations.conf:ro
+# Access log format that redacts the MCP userToken.
+Volume=/opt/docker/penpot/access-log.conf:/etc/nginx/overrides/http.d/access-log.conf:ro
 # nginx serves /assets/by-id straight from disk and only proxies to the backend on a miss, so the
 # frontend needs the same assets directory the backend writes to.
 Volume=/data/penpot/assets:/opt/data/assets

@@ -11,11 +11,15 @@
     mode: "0600"
   register: penpot_env
 
-- name: Deploy penpot MCP nginx locations for the frontend
+- name: Deploy penpot nginx overrides for the frontend
   ansible.builtin.copy:
-    src: penpot-mcp-locations.conf
-    dest: "{{ docker_compose_dir }}/penpot/mcp-locations.conf"
+    src: "penpot-{{ item }}"
+    dest: "{{ docker_compose_dir }}/penpot/{{ item }}"
     mode: "0644"
+  loop:
+    - access-log.conf
+    - mcp-locations.conf
+  register: penpot_nginx
 
 - name: Deploy penpot Quadlet units
   ansible.builtin.template:
@@ -37,7 +41,9 @@
 - name: Start penpot services in order
   ansible.builtin.systemd:
     name: "{{ item }}"
-    state: "{{ 'restarted' if (penpot_quadlet.changed or penpot_env.changed) else 'started' }}"
+    state: >-
+      {{ 'restarted' if (penpot_quadlet.changed or penpot_env.changed
+         or (penpot_nginx.changed and item == 'penpot-frontend.service')) else 'started' }}
     daemon_reload: true
   loop:
     - penpot-postgres.service

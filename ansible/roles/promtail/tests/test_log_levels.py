@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Tests for files/pipeline-stages.yaml: the level each real log format ends up with in Loki.
+"""Tests for files/pipeline-stages.yaml: the level each real log format ends up with in Loki,
+and that the Penpot MCP token never gets there.
 
 Runs the pinned Promtail and Loki images locally, so it needs Docker (or a compatible CLI) but
 no homelab access. Lines are shortened from the real container logs:
@@ -16,6 +17,7 @@ import urllib.request
 
 ROLES = pathlib.Path(__file__).resolve().parents[2]
 E = "\x1b"
+TOKEN = "s3cr3t.abc-_1"
 
 # (container, logstream, expected level, line)
 CASES = [
@@ -41,6 +43,8 @@ CASES = [
     ("essere_directus", "stdout", "error", "[15:58:10] GET /server/health 503 237ms"),
     ("filestash", "stdout", "info", "2026/12/23 10:58:05 HTTP 200 GET 0.3ms /"),
     ("filestash", "stdout", "warn", "2026/12/23 10:58:06 HTTP 404 GET 0.3ms /x"),
+    # Penpot's nginx cannot change its error log format, so Promtail redacts the token.
+    ("penpot-frontend", "stderr", "error", f'2026/12/23 15:56:07 [error] 9#9: *1 connect() failed, request: "POST /mcp/stream?userToken={TOKEN} HTTP/1.1", upstream: "http://127.0.0.1:4401/mcp?userToken={TOKEN}", host: "x"'),
     # A level word after an optional timestamp, with or without brackets and colours.
     ("karakeep", "stdout", "info", f"2026-12-23T15:58:12.521Z {E}[32minfo{E}[39m: --> GET /api/health {E}[32m200{E}[0m 0ms"),
     ("karakeep", "stdout", "error", f"2026-12-19T15:17:31.567Z {E}[31merror{E}[39m: [Crawler][6] Crawling job failed"),
@@ -151,7 +155,7 @@ def main():
                 sh("docker", "rm", "-f", container)
     failed = 0
     for container, _, expected, line in CASES:
-        got = found.get((container, line), "<line never arrived>")
+        got = found.get((container, line.replace(TOKEN, "<redacted>")), "<line never arrived>")
         if got != expected:
             failed += 1
             print(f"FAIL {container}: expected {expected!r}, got {got!r}: {line[:90]!r}")

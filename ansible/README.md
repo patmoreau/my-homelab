@@ -1436,6 +1436,9 @@ Penpot has its own login.
   stock nginx MCP config resolves `penpot-mcp` through DNS, which the netns doesn't have, so
   `files/penpot-mcp-locations.conf` replaces it with loopback upstreams. Clients connect with the
   URL from Settings → Integrations → MCP Server (the key in the URL expires; regenerate it there).
+  That key is a secret, so `files/penpot-access-log.conf` redacts it from the nginx access log and
+  Promtail redacts it from everything else sent to Loki. After a Penpot upgrade, run
+  `ansible/roles/penpot/tests/test-nginx-token-redaction.sh` (needs Docker).
 - **Backups.** `penpot-backup.timer` runs at 03:15 daily. It writes
   `penpot-db-<date>.sql.gz` and `penpot-assets-<date>.tar.gz` into `/data/penpot/backups`,
   keeps 7 days locally, and the PBS job includes them. `/data` is `backup = true` for this LXC,

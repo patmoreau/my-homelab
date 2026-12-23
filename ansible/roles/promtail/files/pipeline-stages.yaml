@@ -6,6 +6,12 @@
 # Kept out of the Jinja template because Promtail templates use the same braces.
 # Every format is covered by tests/test_log_levels.py: add a line there before a rule here.
 
+# Penpot MCP clients pass their token in the URL. Its nginx access log already redacts it, but
+# nginx error lines quote the URL too and their format is fixed.
+- replace:
+    expression: '(?i)[?&]userToken=([^&"\s]+)'
+    replace: '<redacted>'
+
 # Match on a copy without colour codes; the stored line keeps them.
 - template:
     source: plain
