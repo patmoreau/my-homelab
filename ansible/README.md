@@ -798,9 +798,24 @@ the role restarts it on change). There is no Alertmanager.
 
 | File | Contents |
 |------|----------|
-| `alerting-rules.yml.j2` | Four groups. **Disk**: `/data volume above 80%` fires when any LXC's `/data` is over 80% full for 15 min — one rule covers every host, `node_exporter` labels the series by instance. **Availability**: `Public site unreachable` (a `blackbox_public` probe failing for 5 min), `Service not responding` (a `blackbox` probe failing for 5 min), `TLS certificate expiring within 14 days` and `Prometheus cannot scrape a target` (any `up` series 0 for 10 min — a dead exporter is invisible to a probe). **Backups**: `PBS backup job failed` and `PBS backup has not run in 36 hours`. **Application Errors**: `Holefeeder API logging errors` fires on any `Error`/`Fatal` line from `holefeeder_api` in Loki (last 5 min), one instance per Serilog message template (`@mt`), `noDataState: OK` since a quiet log has no series. |
+| `alerting-rules.yml.j2` | Six rule groups, all in the **Homelab Alerts** folder (see the rules table below) |
 | `alerting-contact-points.yml.j2` | Single webhook contact point pointing at Home Assistant |
 | `alerting-policies.yml.j2` | Default route — provisioning a policy tree replaces Grafana's built-in one, so all alerts go to that contact point |
+
+| Group | Rule (uid) | Severity | Fires when |
+|-------|------------|----------|------------|
+| Disk | `data-volume-usage-high` | warning | Any LXC's `/data` is over 80% full for 15m. One rule covers every host; `node_exporter` labels the series by instance |
+| Availability | `public-site-down` | critical | A `blackbox_public` probe fails for 5m |
+| Availability | `service-probe-failing` | warning | A `blackbox` probe fails for 5m |
+| Availability | `tls-cert-expiring` | warning | A probed certificate expires within 14 days (held 1h) |
+| Availability | `scrape-target-down` | warning | Any `up` series is 0 for 10m. A dead exporter is invisible to a probe |
+| Podman | `podman-netns-leak-hijack` | critical | A leaked Podman netns has claimed a live container's IP, for 5m (see [Podman netns leak](#container-runtime--every-lxc-runs-rootful-podman)) |
+| Network | `vpn-egress-isp-leak` | critical | lxc-media leaves on the same address as the baseline, for 5m (see [VPN egress check](#vpn-egress-check-on-lxc-media)) |
+| Network | `vpn-egress-check-stale` | warning | The VPN egress lookup has failed for 45m |
+| Network | `cloudflare-r2-usage-stale` | warning | The R2 usage export failed twice in a row or is over 3h old, held 90m (see [Cloudflare R2 cost](#cloudflare-r2-cost-lxc-monitoring)) |
+| Backups | `pbs-backup-failed` | warning | A PBS backup job failed (held 10m) |
+| Backups | `pbs-backup-stale` | warning | A PBS backup has not run in 36 hours (held 30m) |
+| Application Errors | `holefeeder-api-errors` | warning | Any `Error`/`Fatal` line from `holefeeder_api` in Loki (last 5 min), one instance per Serilog message template (`@mt`). `noDataState: OK`, since a quiet log has no series |
 
 Delivery goes **Grafana webhook → Home Assistant → phone push**. The
 `homeassistant` role provisions the receiving end as
