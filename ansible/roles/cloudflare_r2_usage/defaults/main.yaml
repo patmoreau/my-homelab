@@ -1,0 +1,15 @@
+---
+# How often the R2 usage is read from Cloudflare's GraphQL analytics. The analytics lag by
+# several minutes and the bill accrues per day, so hourly is plenty.
+cloudflare_r2_usage_interval: 1h
+
+# R2 Standard list prices in USD (https://developers.cloudflare.com/r2/pricing/). Storage
+# rises to 0.0185 for existing pay-as-you-go subscriptions on 2027-03-15: bump it then.
+cloudflare_r2_usage_price_storage_gb_month: 0.015
+cloudflare_r2_usage_price_class_a_million: 4.50
+cloudflare_r2_usage_price_class_b_million: 0.36
+
+# Monthly free tier, applied before any charge.
+cloudflare_r2_usage_free_storage_gb_month: 10
+cloudflare_r2_usage_free_class_a: 1000000
+cloudflare_r2_usage_free_class_b: 10000000

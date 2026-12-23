@@ -160,6 +160,35 @@ Verifying by hand:
 ssh root@192.168.8.41 'podman exec transmission curl -s https://ipinfo.io/json'
 ```
 
+## Cloudflare R2 cost (lxc-monitoring)
+
+The `cloudflare_r2_usage` role puts the R2 month-to-date cost on the homepage Cloudflare
+tile. Cloudflare's billing API does not serve R2 charges to an API token in a usable form,
+so a timer runs `/usr/local/bin/cloudflare-r2-usage` every hour. It reads stored bytes and
+request counts from the GraphQL analytics and prices them the way the bill does: storage
+is the sum of each day's peak stored bytes / 30 (GB-months), and Class A and Class B
+requests are priced per million. The monthly free tier is subtracted first. The result goes
+out through the node_exporter textfile collector.
+
+It is an **estimate**, not the invoice. It uses the calendar month in UTC (your billing
+cycle day may differ), takes GB as 10^9 bytes, and does not round up to whole billing
+units. Prices and free-tier amounts are role defaults: R2 Standard storage goes from
+$0.015 to $0.0185 per GB-month for existing pay-as-you-go accounts on 2027-03-15, so bump
+`cloudflare_r2_usage_price_storage_gb_month` then.
+
+| Metric | Meaning |
+| ------ | ------- |
+| `cloudflare_r2_cost_usd` | Estimated charge this month so far, after the free tier |
+| `cloudflare_r2_storage_gb_months` | Storage GB-months accrued this month |
+| `cloudflare_r2_storage_bytes` | Stored bytes on the latest day, all buckets |
+| `cloudflare_r2_operations{class}` | Requests this month: `a`, `b`, `free`, or `unknown` (an action not in the price list, so not charged) |
+| `cloudflare_r2_usage_success` | 0 = the last query failed. The other series are then absent and the tile shows nothing |
+
+The token is `vault_cloudflare_analytics_token`. Create it in the dashboard under
+**My Profile > API Tokens**, with **Account > Account Analytics > Read** on the account.
+The cost math has unit tests:
+`cd roles/cloudflare_r2_usage/files && python3 -m unittest test_cloudflare_r2_usage`.
+
 ## TrustedNetworks on the *arr apps
 
 `AuthenticationRequired: DisabledForLocalAddresses` does not survive a reverse proxy.
@@ -647,6 +676,7 @@ These must be populated to deploy all services:
 | `vault_nextcloud_password`              | homepage                             | Nextcloud widget auth                                                                                     |
 | `vault_cloudflare_zone_id`              | homepage                             | Cloudflare widget zone ID                                                                                 |
 | `vault_cloudflare_api_key`              | homepage                             | Cloudflare widget API key                                                                                 |
+| `vault_cloudflare_analytics_token`      | cloudflare_r2_usage                  | Cloudflare API token with **Account Analytics: Read**, for the R2 usage and cost export. The widget key above lacks that permission |
 | `vault_pbs_admin_username`              | proxmox-backup-server                | PBS user in `user@realm` format (e.g. `pmoreau@pbs`)                                                      |
 | `vault_pbs_admin_password`              | proxmox-backup-server                | Initial password for the PBS admin user                                                                   |
 | `vault_pbs_admin_email`                 | proxmox-backup-server                | Email address for the PBS admin user                                                                      |
@@ -734,6 +764,7 @@ rebuild of that container would lose it.
 | `grafana` | lxc-monitoring | Dashboards (includes "Homelab Services Health", "Alerts Overview" and "Holefeeder API Errors"); alert state history pushed to Loki |
 | `pve_exporter` | lxc-monitoring | Proxmox metrics (port 9221, host networking) |
 | `blackbox_exporter` | lxc-monitoring | HTTP health probing for all services (port 9115) |
+| `cloudflare_r2_usage` | lxc-monitoring | Hourly R2 month-to-date usage and estimated cost, through the node_exporter textfile collector (see below) |
 | `umami` | lxc-essere | Cookieless web analytics for essere.ca (port 3001) |
 | `node_exporter` | all LXC | System metrics (port 9100), plus systemd unit state scoped to the `pbs-backup` units |
 | `cadvisor` | all LXC (except pbs) | Container metrics (port 9338) |

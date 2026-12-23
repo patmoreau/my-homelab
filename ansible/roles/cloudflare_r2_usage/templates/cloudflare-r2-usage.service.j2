@@ -1,0 +1,9 @@
+[Unit]
+Description=Export Cloudflare R2 month-to-date usage and cost as node_exporter metrics
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile={{ docker_compose_dir }}/cloudflare_r2_usage/cloudflare-r2-usage.env
+ExecStart=/usr/bin/python3 -I /usr/local/bin/cloudflare-r2-usage

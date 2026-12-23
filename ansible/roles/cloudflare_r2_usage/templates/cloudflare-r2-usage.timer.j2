@@ -1,0 +1,9 @@
+[Unit]
+Description=Periodic export of Cloudflare R2 usage and cost
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec={{ cloudflare_r2_usage_interval }}
+
+[Install]
+WantedBy=timers.target

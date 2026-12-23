@@ -376,11 +376,30 @@
     - Cloudflare:
         icon: cloudflare.png
         href: https://dash.cloudflare.com
-        widget:
-          type: cloudflared
-          accountid: {{HOMEPAGE_VAR_CLOUDFLARE_ACCOUNT_ID}}
-          tunnelid: {{HOMEPAGE_VAR_CLOUDFLARE_TUNNEL_ID}}
-          key: {{HOMEPAGE_VAR_CLOUDFLARE_API_KEY}}
+        widgets:
+          - type: cloudflared
+            accountid: {{HOMEPAGE_VAR_CLOUDFLARE_ACCOUNT_ID}}
+            tunnelid: {{HOMEPAGE_VAR_CLOUDFLARE_TUNNEL_ID}}
+            key: {{HOMEPAGE_VAR_CLOUDFLARE_API_KEY}}
+          # R2 month-to-date estimate from the cloudflare_r2_usage role on lxc-monitoring
+          # (list prices after the free tier, calendar month): not the invoice.
+          - type: prometheusmetric
+            # LAN port: prometheus.moreaulab.ca is behind the passkey gate.
+            url: http://192.168.8.43:9090
+            refreshInterval: 300000
+            metrics:
+              - label: R2 this month
+                query: cloudflare_r2_cost_usd
+                format:
+                  type: number
+                  prefix: "$"
+                  options:
+                    minimumFractionDigits: 2
+                    maximumFractionDigits: 2
+              - label: R2 stored
+                query: cloudflare_r2_storage_bytes
+                format:
+                  type: bytes
 
     - Tailscale:
         icon: tailscale.png
