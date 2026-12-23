@@ -1,8 +1,11 @@
-- name: Create config directory
+- name: Create config and positions directories
   ansible.builtin.file:
-    path: "{{ docker_compose_dir }}/promtail/config"
+    path: "{{ docker_compose_dir }}/promtail/{{ item }}"
     state: directory
     mode: "0755"
+  loop:
+    - config
+    - positions
 
 - name: Copy promtail-config.yaml
   ansible.builtin.template:
