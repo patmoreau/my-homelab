@@ -21,7 +21,11 @@
   const syncTitle = () => {
     const name = document.title.replace(COUNT_PREFIX, '');
     const list = values();
-    const want = list && list.some((n) => n > 0) ? `(${list.join(' · ')}) ${name}` : name;
+    // trim: reading document.title strips trailing spaces. With an empty name (Homepage's
+    // reload spinner has no title) an untrimmed value never matches, and the observer loops
+    // until the tab hangs.
+    const want =
+      list && list.some((n) => n > 0) ? `(${list.join(' · ')}) ${name}`.trim() : name;
     if (document.title !== want) document.title = want;
   };
 
