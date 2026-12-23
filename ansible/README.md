@@ -184,6 +184,11 @@ $0.015 to $0.0185 per GB-month for existing pay-as-you-go accounts on 2027-03-15
 | `cloudflare_r2_operations{class}` | Requests this month: `a`, `b`, `free`, or `unknown` (an action not in the price list, so not charged) |
 | `cloudflare_r2_usage_success` | 0 = the last query failed. The other series are then absent and the tile shows nothing |
 
+The Grafana rule `cloudflare-r2-usage-stale` (warning, in the **Network** group) fires when
+the last run failed or is over 3 hours old, held for 90m so a single failed run does not
+fire it. It only alerts: the usual causes (an expired or revoked token, an API change)
+need a person.
+
 The token is `vault_cloudflare_analytics_token`. Create it in the dashboard under
 **My Profile > API Tokens**, with **Account > Account Analytics > Read** on the account.
 The cost math has unit tests:

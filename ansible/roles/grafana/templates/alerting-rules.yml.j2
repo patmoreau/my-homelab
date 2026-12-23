@@ -373,6 +373,48 @@ groups:
                     params:
                       - 1
 
+      # The R2 cost on the homepage Cloudflare tile comes from an hourly timer
+      # (cloudflare_r2_usage). A failed run writes success=0 and drops the cost series; a
+      # timer that stops running leaves the last file in place, so the value goes quietly
+      # stale. A is 1 only when the last run succeeded and is under 3h old. The 90m `for`
+      # waits out one failed run, so only two in a row fire. Alert-only: the usual causes
+      # (expired or revoked token, an API change) need a person, not a restart.
+      - uid: cloudflare-r2-usage-stale
+        title: R2 usage export is failing or stale
+        condition: C
+        for: 90m
+        noDataState: NoData
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: {% raw %}'R2 cost on homepage is not being updated'{% endraw %}
+
+          description: {% raw %}'The cloudflare_r2_usage export on {{ $labels.instance }} has not succeeded in the last two hourly runs, or has not run for 3 hours, so the R2 cost on the homepage Cloudflare tile is missing or out of date. Read `journalctl -u cloudflare-r2-usage` and check the timer with `systemctl list-timers cloudflare-r2-usage`. An authentication error means vault_cloudflare_analytics_token is expired or lost Account Analytics Read.'{% endraw %}
+
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 3600
+              to: 0
+            datasourceUid: Prometheus
+            model:
+              refId: A
+              instant: true
+              editorMode: code
+              expr: 'min by (instance) (cloudflare_r2_usage_success * (time() - cloudflare_r2_usage_timestamp_seconds < bool 10800))'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: lt
+                    params:
+                      - 1
+
   - orgId: 1
     name: Backups
     folder: Homelab Alerts
