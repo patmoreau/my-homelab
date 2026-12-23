@@ -29,6 +29,9 @@ Exec=-logtostderr -port=9338 -listen_ip=0.0.0.0
 Volume=/:/rootfs:ro
 Volume=/sys:/sys:ro
 Volume=/run/podman/podman.sock:/var/run/docker.sock:ro
+# The image has no machine-id, and without one cAdvisor logs "Failed to get system UUID" every
+# five minutes. systemd guarantees the host file exists from boot.
+Volume=/etc/machine-id:/etc/machine-id:ro
 
 [Service]
 Restart=always
