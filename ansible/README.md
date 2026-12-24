@@ -1952,6 +1952,13 @@ or Supervised, and this HA runs as a plain container, so the add-on cannot be in
   page in Google Home or Alexa. Alexa only pairs on UDP `5540`.
 - Paired fabrics live in `/data/matter-hub` on the LXC.
 
+## Home Assistant dashboards (lxc-homeassistant)
+
+`Maison` and `Skynet` are UI-managed: they live in `/data/config/.storage`, not in git, and
+deploys never touch them. `Skynet` is styled for the `skynet_dark_v2` theme and needs
+`button-card`, `card-mod`, `mini-graph-card`, `mini-media-player` and `slider-entity-row`,
+installed from the Home Assistant Marketplace. A missing one shows as an error.
+
 ## Deploy playbook
 
 ### Ping all hosts
