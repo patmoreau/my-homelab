@@ -801,14 +801,17 @@ ansible/roles/promtail/tests/test_log_levels.py
 ### Traces
 
 Tempo stores traces: what one request did, step by step, with timings. Look at them in Grafana
-under Drilldown → Traces. Tempo has no login and is only reachable on the LAN, like Loki.
+under Drilldown → Traces, or with **View trace** on an expanded `holefeeder_api` log line. Tempo
+has no login and is only reachable on the LAN, like Loki.
 
 | Sender | How |
 |--------|-----|
 | `essere_directus` | `roles/essere/files/otel`, installed next to the stock image and loaded with `NODE_OPTIONS`. Traces HTTP requests, Express routes and Postgres queries |
+| `holefeeder_api` | Built into the API (`Tracing.cs` in the holefeeder repo), switched on by the `OTEL_*` variables in `api.env.j2`. Traces requests and their Postgres queries, not background jobs |
 
-- **Query strings are never recorded.** Directus accepts `access_token` in the URL.
-  `tracing.mjs` redacts them; keep that when changing it.
+- **Query string values are never recorded.** Directus accepts `access_token` in the URL.
+  `tracing.mjs` redacts them; keep that when changing it. Holefeeder's are redacted too, and
+  its test suite checks it.
 - Health checks are not traced.
 - Name a new sender's `OTEL_SERVICE_NAME` after its container, so Grafana can link its traces
   to its logs, and send to `http://192.168.8.43:4318`.

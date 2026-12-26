@@ -20,6 +20,14 @@ datasources:
     type: loki
     url: http://{{ hostvars['lxc-monitoring']['ansible_host'] }}:3100
     access: proxy
+    jsonData:
+      # The trace ID in a Holefeeder API log line (Serilog's @tr) links to its trace.
+      derivedFields:
+        - name: Trace
+          datasourceUid: Tempo
+          matcherRegex: '"@tr":"(\w+)"'
+          url: '$${__value.raw}'
+          urlDisplayLabel: View trace
 
   - name: Tempo
     uid: Tempo
