@@ -36,13 +36,13 @@
       "groupName": "essere directus opentelemetry"
     },
     {
-      "description": "Immich Postgres major bumps need a manual dump/restore — surface on the Dependency Dashboard for approval instead of auto-opening a PR",
+      "description": "Immich Postgres major bumps need a one-time start on the image's -upgrade variant — surface on the Dependency Dashboard for approval instead of auto-opening a PR",
       "matchPackageNames": ["ghcr.io/immich-app/postgres"],
       "matchUpdateTypes": ["major"],
       "dependencyDashboardApproval": true,
       "automerge": false,
       "prBodyNotes": [
-        ":warning: **Major PostgreSQL upgrade — do NOT just merge.** The pg18+ images refuse to start on older on-disk data. Migrate via dump/restore: dump the running cluster, wipe the data dir, let the new image init fresh, then restore (with the immich `search_path` sed fix)."
+        ":warning: **Major PostgreSQL upgrade — do NOT just merge.** The plain image refuses to start on an older major's data. Back up, deploy the same tag with the `-upgrade` suffix first, wait for `Major upgrade ... complete` in the `immich_postgres` logs, then deploy the plain tag. The old cluster is kept in `/data/immich/postgres/<old major>/docker.bak` for rollback."
       ]
     }
   ]
