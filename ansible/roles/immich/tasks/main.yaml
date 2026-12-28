@@ -20,7 +20,7 @@
 - name: Install immich-go
   ansible.builtin.get_url:
     url: 'https://github.com/simulot/immich-go/releases/download/{{ immich_go_version }}/immich-go_Linux_x86_64.tar.gz'
-    dest: /tmp/immich-go.tar.gz
+    dest: '/tmp/immich-go-{{ immich_go_version }}.tar.gz'
     mode: '0644'
   register: immich_go_download
   notify: Extract immich-go
