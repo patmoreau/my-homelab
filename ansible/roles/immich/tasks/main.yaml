@@ -13,6 +13,7 @@
     - /data/immich
     - /data/immich/postgres
     - /data/immich/model-cache
+    - /data/immich/cache
 
 - name: Deploy via Podman Quadlet
   ansible.builtin.include_tasks: podman.yaml
