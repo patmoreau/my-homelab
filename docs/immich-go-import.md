@@ -140,7 +140,7 @@ immich-go upload \
 The installed version is pinned in `ansible/host_vars/lxc-immich.yaml`:
 
 ```yaml
-immich_go_version: "v0.31.0"
+immich_go_version: "v0.32.0"
 ```
 
 Check the installed version:
