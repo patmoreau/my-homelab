@@ -5,7 +5,7 @@ Description=Read-only Docker API proxy for Homepage container status
 ContainerName=socket-proxy
 # Upstream tags images by HAProxy version, not by release, so it is pinned the filestash
 # way: rolling :latest plus a digest Renovate bumps.
-Image=docker.io/tecnativa/docker-socket-proxy:latest@sha256:2cfd6b651b35e7721f16a1c7920e2892ba1d24f534c66395881e3777b6335774
+Image=docker.io/tecnativa/docker-socket-proxy:latest@sha256:db498882be4d6725fecebfe4654e69738ace919c783702d7116dd650aeeda57a
 # Host networking, for the same reason as cadvisor and homepage: no DNAT hop or veth that
 # a recreate can leak. BIND_CONFIG pins the listener to this LXC's LAN address, so it is
 # not reachable on eth1 or loopback-forwarded anywhere else.
