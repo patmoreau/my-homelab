@@ -8,6 +8,6 @@
     "@opentelemetry/instrumentation-http": "0.303.0",
     "@opentelemetry/instrumentation-pg": "0.80.0",
     "@opentelemetry/sdk-node": "0.303.0",
-    "import-in-the-middle": "3.0.0"
+    "import-in-the-middle": "3.7.2"
   }
 }
